@@ -11,6 +11,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 from conftest import (
+    click_at_data,
+    click_in_axes,
+    click_outside_axes,
     leave_figure,
     press_key,
     release_key,
@@ -387,3 +390,52 @@ class TestScrollDispatch:
         """Colorbar scroll support should be provided for a volume view."""
         scroll_in_axes(volume_view.cbar_axes, 0.5, 0.25, button="up")
         assert volume_view.axesimage.norm.vmin > volume_view.vmin_ref
+
+
+class TestClickDispatch:
+    """Tests for dispatch of mouse button press events to plots."""
+
+    def test_dispatch_to_owning_plot(self, image):
+        """A click should be dispatched to the plot owning the axes."""
+        first: list = []
+        second: list = []
+        _, ax = plt.subplots(nrows=1, ncols=2)
+        iview0 = kplt.imview(image, ax=ax[0])
+        iview1 = kplt.imview(image, ax=ax[1])
+        iview0.connect_click(first.append)
+        iview1.connect_click(second.append)
+        click_at_data(iview1.axes, 2.0, 3.0)
+        assert first == []
+        assert len(second) == 1
+
+    def test_dispatch_outside_axes(self, line_plot):
+        """A click outside any axes should be discarded."""
+        locations: list = []
+        line_plot.connect_click(locations.append)
+        click_outside_axes(line_plot.figure)
+        assert locations == []
+
+    def test_dispatch_in_axes_without_plot(self, line_plot):
+        """A click in an axes with no plot should be discarded."""
+        locations: list = []
+        line_plot.connect_click(locations.append)
+        other_ax = line_plot.figure.add_subplot(2, 1, 2)
+        click_in_axes(other_ax)
+        assert locations == []
+
+    def test_dispatch_to_plot_in_shared_axes(self, image):
+        """A click should be dispatched to the plot that owns the axes.
+
+        Where more than one plot has been created in the same axes, the
+        axes is owned by the first of them, as it is for a scroll event.
+        """
+        first: list = []
+        second: list = []
+        _, ax = plt.subplots()
+        iview0 = kplt.imview(image, ax=ax)
+        iview1 = kplt.imview(image, ax=ax)
+        iview0.connect_click(first.append)
+        iview1.connect_click(second.append)
+        click_at_data(ax, 2.0, 3.0)
+        assert len(first) == 1
+        assert second == []

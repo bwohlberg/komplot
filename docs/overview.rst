@@ -198,6 +198,40 @@ and the colormap range of a plot with a colorbar may be adjusted via the
 :meth:`~komplot.ColorbarMixin.shift_cmap_vmin` and :meth:`~komplot.ColorbarMixin.shift_cmap_vmax` methods. Each shift, whether by mouse wheel scroll in the colorbar or by a call to one of those methods, is a fraction :attr:`~komplot.ColorbarMixin.cmap_delta` of the *current* colormap range, so that the number of shifts required to traverse a range is independent of its size, and is bounded by :attr:`~komplot.ColorbarMixin.vmin_bound` and :attr:`~komplot.ColorbarMixin.vmax_bound`, which default to the range of the displayed data. An initial colormap range narrower than the data, such as that specified by the :code:`vmin_quantile` parameter of :func:`~komplot.imview`, may therefore be widened to include all of the data, and either bound may be changed by assignment if some other limit is wanted. Narrowing of the range is limited to :attr:`~komplot.ColorbarMixin.cmap_span_min`, since a colormap range of zero is not reliably representable. The plot object corresponding to an axes may be retrieved via :func:`~komplot.plot_for_axes`, and all the plot objects of a figure via :func:`~komplot.plots`.
 
 
+Click callbacks
+^^^^^^^^^^^^^^^
+
+A function may be registered to be called on a cursor click within a plot, via the :meth:`~komplot.Plot.connect_click` method of the plot object
+
+.. code-block:: python
+
+    def report(loc):
+        print(f"clicked at ({loc.x:.1f}, {loc.y:.1f})")
+
+    iv = kplt.imview(img)
+    cid = iv.connect_click(report)
+
+The callback is called with the location of the click, as a :class:`~komplot.ClickLocation`, whenever the left mouse button is pressed within the axes of the plot. The location is assembled from the classes of which the plot is composed, as the help display is, so that a :func:`~komplot.volview` plot reports the index of the displayed volume slice as well as the coordinates within it
+
+.. code-block:: python
+
+    def report(loc):
+        print(f"clicked at ({loc.x:.1f}, {loc.y:.1f}) of slice {loc.slice_index}")
+
+    vv = kplt.volview(vol)
+    cid = vv.connect_click(report)
+
+the :attr:`~komplot.ClickLocation.slice_index` attribute being ``None`` for a plot that does not display slices of a volume.
+
+Any number of callbacks may be registered for a plot, each of which is called, in the order in which it was registered, on every reported click. The identifier returned by the registration removes that callback when it is passed to :meth:`~komplot.Plot.disconnect_click`
+
+.. code-block:: python
+
+    iv.disconnect_click(cid)
+
+Clicks in an auxiliary axes of a plot, such as that of a colorbar or of a slice selection slider, are not reported, nor are clicks while a navigation mode of the figure toolbar, i.e. pan or zoom, is active, since those belong to the toolbar rather than to the plot. The coordinates reported are those of the data space of the plot axes, as matplotlib reports them, which in the 3D axes of a :func:`~komplot.surface` plot are the coordinates of the 2D projection of the view rather than of a point on the surface, which a click does not determine.
+
+
 Sharing plot properties
 ^^^^^^^^^^^^^^^^^^^^^^^
 

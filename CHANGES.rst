@@ -36,6 +36,13 @@ Version 0.0.5   (xxxx-xx-xx)
   method, so that the help for a figure describes the features that are
   available in it. The display is provided by the mpl-help package, which is a
   new dependency.
+• Add methods connect_click and disconnect_click to the plot classes,
+  supporting registration of callback functions that are called when the left
+  mouse button is pressed within a plot. A callback is called with the location
+  of the click, as a new ClickLocation class, which reports the coordinates
+  within the plot together with the index of the displayed volume slice for a
+  plot that displays slices of a volume. As for the help, the location is
+  assembled from the classes of which the plot is composed.
 • Major restructuring of the class hierarchy: each plot type is now a single
   class, combining plot state, construction, and event handling, composed
   from feature mixin classes (ZoomMixin, ColorbarMixin, ImageMixin, and
