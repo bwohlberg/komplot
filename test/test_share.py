@@ -56,6 +56,16 @@ class TestShareGroup:
         assert len(group) == 3
         assert all(view in group for view in image_views)
 
+    def test_repr(self, image_views):
+        """The representation should name the property and the member count."""
+        assert repr(share_cmap(image_views)) == "ShareGroup('cmap', 3 members)"
+
+    def test_repr_single_member(self, image_views):
+        """The member count should be in the singular for a single member."""
+        group = ShareGroup("slice")
+        group.add(image_views[0])
+        assert repr(group) == "ShareGroup('slice', 1 member)"
+
     def test_add_existing_member(self, image_views):
         """Adding an existing member should not duplicate it."""
         group = share_cmap(image_views)
