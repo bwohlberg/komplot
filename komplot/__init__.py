@@ -36,7 +36,14 @@ from ._event import (
     plot_for_axes,
     show_help,
 )
-from ._state import Plot, ZoomMixin, ColorbarMixin, SliceMixin, ClickLocation
+from ._state import (
+    Plot,
+    ZoomMixin,
+    ColorbarMixin,
+    SliceMixin,
+    ClickMixin,
+    ClickLocation,
+)
 from ._share import (
     ShareGroup,
     share_cmap,
@@ -88,6 +95,7 @@ __all__ = [
     "ColorbarMixin",
     "ImageMixin",
     "SliceMixin",
+    "ClickMixin",
     "ClickLocation",
     "share_cmap",
     "share_slice",

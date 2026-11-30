@@ -334,8 +334,9 @@ class TestImview:
         assert fem.plots == [iview0, iview1]
 
     def test_feature_support(self, image):
-        """The plot should support colormap range adjustment and zoom."""
+        """The plot should support colormap range adjustment, zoom and clicks."""
         iview = kplt.imview(image)
         assert isinstance(iview, (kplt.ColorbarMixin, kplt.ZoomMixin))
+        assert isinstance(iview, kplt.ClickMixin)
         assert iview.vmin_ref == iview.axesimage.norm.vmin
         assert iview.xlim_ref == iview.axes.get_xlim()

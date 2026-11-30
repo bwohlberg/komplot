@@ -225,9 +225,10 @@ class TestPlot:
         assert fem.plots == [lplot0, lplot1]
 
     def test_zoom_support(self, xy):
-        """A line plot should support zoom."""
+        """A line plot should support zoom and click callbacks."""
         lplot = kplt.plot(*xy)
         assert isinstance(lplot, ZoomMixin)
+        assert isinstance(lplot, kplt.ClickMixin)
         assert lplot.xlim_ref == lplot.axes.get_xlim()
 
     def test_repeated_plot_in_axes(self, xy):

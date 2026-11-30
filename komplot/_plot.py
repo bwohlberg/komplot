@@ -12,7 +12,14 @@ from typing import List, Literal, Optional, Sequence, Tuple, Union
 import matplotlib as mpl
 from matplotlib.axes import Axes
 
-from ._state import LogScaleType, Plot, ZoomMixin, figure_and_axes, log_scale_kwargs
+from ._state import (
+    ClickMixin,
+    LogScaleType,
+    Plot,
+    ZoomMixin,
+    figure_and_axes,
+    log_scale_kwargs,
+)
 
 try:
     import mplcursors as mplcrs  # type: ignore[import-not-found]
@@ -42,11 +49,12 @@ LegendLocType = Union[
 ]
 
 
-class LinePlot(ZoomMixin, Plot):
+class LinePlot(ClickMixin, ZoomMixin, Plot):
     """A 2d line/point plot.
 
     A 2d line/point plot, supporting the interactive features provided by
-    :class:`.FigureEventManager` and :class:`.ZoomMixin`. It is usually
+    :class:`.FigureEventManager`, :class:`.ZoomMixin`, and
+    :class:`.ClickMixin`. It is usually
     constructed via the :func:`plot` function, which is a shortcut for
     construction of an instance of this class.
 
@@ -111,6 +119,7 @@ class LinePlot(ZoomMixin, Plot):
             mplcrs.cursor(self.line2d)
 
         self.init_zoom()
+        self.init_click()
         self.show_new_figure()
 
 

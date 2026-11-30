@@ -276,8 +276,9 @@ class TestContour:
         assert fem.plots == [cplot0, cplot1]
 
     def test_feature_support(self, surface_data):
-        """The plot should support colormap range adjustment and zoom."""
+        """The plot should support colormap range adjustment, zoom and clicks."""
         cplot = kplt.contour(surface_data)
         assert isinstance(cplot, (kplt.ColorbarMixin, kplt.ZoomMixin))
+        assert isinstance(cplot, kplt.ClickMixin)
         assert cplot.vmin_ref == cplot.axesimage.norm.vmin
         assert cplot.xlim_ref == cplot.axes.get_xlim()

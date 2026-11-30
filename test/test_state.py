@@ -25,6 +25,7 @@ from mpl_toolkits.axes_grid1 import make_axes_locatable
 import komplot as kplt
 from komplot import (
     ClickLocation,
+    ClickMixin,
     ColorbarMixin,
     Plot,
     ZoomMixin,
@@ -43,6 +44,20 @@ class ZoomTestPlot(ZoomMixin, Plot):
         ax.set_xlim(*xlim)
         ax.set_ylim(*ylim)
         self.init_zoom(zoom_scale=zoom_scale)
+
+
+class ClickTestPlot(ClickMixin, ZoomMixin, Plot):
+    """A minimal plot type supporting click callbacks, for testing the mixin."""
+
+    def __init__(self, xlim=(0.0, 10.0), ylim=(0.0, 10.0)):
+        """Create a figure and axes with a line spanning the axis limits."""
+        fig, ax = plt.subplots()
+        super().__init__(figure=fig, axes=ax)
+        ax.plot(xlim, ylim)
+        ax.set_xlim(*xlim)
+        ax.set_ylim(*ylim)
+        self.init_zoom()
+        self.init_click()
 
 
 class ColorbarTestPlot(ColorbarMixin, ZoomMixin, Plot):
@@ -751,14 +766,17 @@ class TestClickCallbacks:
             locations[0].x = 0.0
 
     @pytest.mark.parametrize(
-        "plot_type", [kplt.SurfacePlot, kplt.LinePlot, kplt.ContourPlot]
+        "plot_type", [kplt.LinePlot, kplt.ContourPlot, kplt.ImageView, kplt.VolumeView]
     )
-    def test_every_plot_type(self, plot_type, image, surface_data):
-        """Every plot type should report a click in its axes."""
+    def test_every_plot_type_with_click_support(
+        self, plot_type, image, volume, surface_data
+    ):
+        """Every plot type including the click mixin should report a click."""
         data = {
-            kplt.SurfacePlot: surface_data,
             kplt.LinePlot: image[0],
             kplt.ContourPlot: surface_data,
+            kplt.ImageView: image,
+            kplt.VolumeView: volume,
         }[plot_type]
         locations = []
         plot = plot_type(data)
@@ -767,12 +785,23 @@ class TestClickCallbacks:
         assert len(locations) == 1
         assert isinstance(locations[0], ClickLocation)
 
+    def test_plot_type_without_click_support(self, surface_data):
+        """A plot type that does not include the mixin should have no support.
+
+        A surface plot does not include the mixin, since the 3D axes in
+        which it is drawn has no data coordinates to report.
+        """
+        splot = kplt.SurfacePlot(surface_data)
+        assert not isinstance(splot, ClickMixin)
+        assert not hasattr(splot, "connect_click")
+        assert not splot.handle_click(left_click_event(splot.axes, 0.0, 0.0))
+
     def test_custom_plot_type(self):
         """A plot type composed in user code should report a click."""
         locations = []
-        zplot = ZoomTestPlot()
-        zplot.connect_click(locations.append)
-        click_at_data(zplot.axes, 5.0, 5.0)
+        cplot = ClickTestPlot()
+        cplot.connect_click(locations.append)
+        click_at_data(cplot.axes, 5.0, 5.0)
         assert len(locations) == 1
 
     def test_distinct_connection_ids(self, image):
@@ -939,3 +968,89 @@ class TestVolumeClickLocation:
         click_at_data(vview.axes, 2.0, 3.0)
         assert locations[0].x == pytest.approx(2.0)
         assert locations[0].y == pytest.approx(3.0)
+
+
+class TestClickInData:
+    """Tests for the exclusion of clicks outside the data of a plot."""
+
+    @pytest.fixture
+    def line_plot(self):
+        """A line plot, the axes of which extends beyond its data."""
+        x = np.linspace(0.0, 10.0, 32)
+        return kplt.LinePlot(x, x**2)
+
+    def test_axes_extends_beyond_data(self, line_plot):
+        """The fixture should provide a margin in which to click.
+
+        The axes of a line plot is padded beyond the range of the data
+        plotted in it, which is what makes a click within the axes but
+        outside the data possible at all; the axes of an image view, in
+        contrast, matches the extent of the image.
+        """
+        xlim = line_plot.axes.get_xlim()
+        assert xlim[0] < line_plot.axes.dataLim.intervalx[0]
+        assert xlim[1] > line_plot.axes.dataLim.intervalx[1]
+
+    def test_click_within_data(self, line_plot):
+        """A click within the data should be reported."""
+        locations = []
+        line_plot.connect_click(locations.append)
+        click_at_data(line_plot.axes, 5.0, 25.0)
+        assert len(locations) == 1
+
+    @pytest.mark.parametrize(
+        "xdata,ydata", [(-0.3, 50.0), (10.3, 50.0), (5.0, -2.0), (5.0, 102.0)]
+    )
+    def test_click_outside_data(self, xdata, ydata, line_plot):
+        """A click in the margin around the data should not be reported."""
+        locations = []
+        line_plot.connect_click(locations.append)
+        click_at_data(line_plot.axes, xdata, ydata)
+        assert locations == []
+
+    def test_predicate(self, line_plot):
+        """The predicate should distinguish the data from the margin."""
+        assert line_plot.click_in_data(left_click_event(line_plot.axes, 5.0, 25.0))
+        assert not line_plot.click_in_data(left_click_event(line_plot.axes, -0.3, 50.0))
+
+    def test_image_edge_pixel(self, image):
+        """A click in the outermost pixel of an image should be reported.
+
+        The data limits of an image view are the extent of the image,
+        which includes the outer half of each boundary pixel, so every
+        click within the axes is within the data. A click on the exact
+        boundary is not tested, since the round trip of the coordinates
+        through the display transform can place it either side.
+        """
+        locations = []
+        iview = kplt.ImageView(image)
+        iview.connect_click(locations.append)
+        click_at_data(iview.axes, -0.45, -0.45)
+        assert len(locations) == 1
+
+    def test_image_with_widened_axes(self, image):
+        """A click beyond an image in a widened axes should not be reported.
+
+        The axes of an image view matches the extent of the image, so a
+        click outside the image requires axis limits set by the user.
+        """
+        locations = []
+        iview = kplt.ImageView(image)
+        iview.connect_click(locations.append)
+        iview.axes.set_xlim(-2.0, 8.0)
+        click_at_data(iview.axes, -1.5, 3.0)
+        assert locations == []
+        click_at_data(iview.axes, 2.0, 3.0)
+        assert len(locations) == 1
+
+    def test_zoomed_plot(self, line_plot):
+        """A click within the data of a zoomed plot should be reported.
+
+        The data limits of an axes are unchanged by a zoom, which
+        changes only its view limits.
+        """
+        locations = []
+        line_plot.connect_click(locations.append)
+        line_plot.zoom_view(5.0, 25.0, 0.5)
+        click_at_data(line_plot.axes, 5.0, 25.0)
+        assert len(locations) == 1

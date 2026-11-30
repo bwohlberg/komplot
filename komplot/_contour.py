@@ -18,6 +18,7 @@ from mpl_toolkits.axes_grid1 import make_axes_locatable  # type: ignore[import-u
 
 from ._layout import claim_reserved_axes, reserved_orientation
 from ._state import (
+    ClickMixin,
     ColorbarMixin,
     LogScaleType,
     Plot,
@@ -28,13 +29,13 @@ from ._state import (
 )
 
 
-class ContourPlot(ColorbarMixin, ZoomMixin, Plot):
+class ContourPlot(ClickMixin, ColorbarMixin, ZoomMixin, Plot):
     """A contour plot of a 2D surface.
 
     A contour plot of a 2D surface, together with a pseudo-color image
     representation of the surface, supporting the interactive features
     provided by :class:`.FigureEventManager`, :class:`.ColorbarMixin`,
-    and :class:`.ZoomMixin`. It is usually constructed via the
+    :class:`.ZoomMixin`, and :class:`.ClickMixin`. It is usually constructed via the
     :func:`contour` function, which is a shortcut for construction of an
     instance of this class.
 
@@ -157,6 +158,7 @@ class ContourPlot(ColorbarMixin, ZoomMixin, Plot):
             cmap_data_limits=data_limits(z),
         )
         self.init_zoom()
+        self.init_click()
         self.show_new_figure()
 
 

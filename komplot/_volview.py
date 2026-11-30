@@ -20,6 +20,7 @@ from mpl_toolkits.axes_grid1.axes_divider import (
 from ._imview import ImageMixin, _cmap_limit_kwargs
 from ._layout import claim_reserved_axes, reserved_orientation
 from ._state import (
+    ClickMixin,
     ColorbarMixin,
     Plot,
     SliceMixin,
@@ -114,12 +115,13 @@ def _slice_axis_first(volume: np.ndarray, slice_axis: int) -> np.ndarray:
     )
 
 
-class VolumeView(SliceMixin, ImageMixin, ColorbarMixin, ZoomMixin, Plot):
+class VolumeView(SliceMixin, ImageMixin, ClickMixin, ColorbarMixin, ZoomMixin, Plot):
     """A display of a slice of a volume.
 
     A display of a slice of a volume, supporting the interactive features
     provided by :class:`.FigureEventManager`, :class:`.SliceMixin`,
-    :class:`.ColorbarMixin`, and :class:`.ZoomMixin`. It is usually
+    :class:`.ColorbarMixin`, :class:`.ZoomMixin`, and
+    :class:`.ClickMixin`. It is usually
     constructed via the :func:`volview` function, which additionally
     provides convenient specification of the colormap limits.
 
@@ -211,6 +213,7 @@ class VolumeView(SliceMixin, ImageMixin, ColorbarMixin, ZoomMixin, Plot):
 
         self.init_slice(volume, slider_axes=sax, slider=vol_slider)
         self.init_zoom()
+        self.init_click()
         self.show_new_figure()
 
 

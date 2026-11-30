@@ -201,7 +201,7 @@ and the colormap range of a plot with a colorbar may be adjusted via the
 Click callbacks
 ^^^^^^^^^^^^^^^
 
-A function may be registered to be called on a cursor click within a plot, via the :meth:`~komplot.Plot.connect_click` method of the plot object
+A function may be registered to be called on a cursor click within a plot, via the :meth:`~komplot.ClickMixin.connect_click` method of the plot object
 
 .. code-block:: python
 
@@ -211,7 +211,7 @@ A function may be registered to be called on a cursor click within a plot, via t
     iv = kplt.imview(img)
     cid = iv.connect_click(report)
 
-The callback is called with the location of the click, as a :class:`~komplot.ClickLocation`, whenever the left mouse button is pressed within the axes of the plot. The location is assembled from the classes of which the plot is composed, as the help display is, so that a :func:`~komplot.volview` plot reports the index of the displayed volume slice as well as the coordinates within it
+The callback is called with the location of the click, as a :class:`~komplot.ClickLocation`, whenever the left mouse button is pressed within the axes of the plot, over the data displayed in it. The location is assembled from the classes of which the plot is composed, as the help display is, so that a :func:`~komplot.volview` plot reports the index of the displayed volume slice as well as the coordinates within it
 
 .. code-block:: python
 
@@ -223,13 +223,15 @@ The callback is called with the location of the click, as a :class:`~komplot.Cli
 
 the :attr:`~komplot.ClickLocation.slice_index` attribute being ``None`` for a plot that does not display slices of a volume.
 
-Any number of callbacks may be registered for a plot, each of which is called, in the order in which it was registered, on every reported click. The identifier returned by the registration removes that callback when it is passed to :meth:`~komplot.Plot.disconnect_click`
+Any number of callbacks may be registered for a plot, each of which is called, in the order in which it was registered, on every reported click. The identifier returned by the registration removes that callback when it is passed to :meth:`~komplot.ClickMixin.disconnect_click`
 
 .. code-block:: python
 
     iv.disconnect_click(cid)
 
-Clicks in an auxiliary axes of a plot, such as that of a colorbar or of a slice selection slider, are not reported, nor are clicks while a navigation mode of the figure toolbar, i.e. pan or zoom, is active, since those belong to the toolbar rather than to the plot. The coordinates reported are those of the data space of the plot axes, as matplotlib reports them, which in the 3D axes of a :func:`~komplot.surface` plot are the coordinates of the 2D projection of the view rather than of a point on the surface, which a click does not determine.
+The support is provided by :class:`~komplot.ClickMixin`, which is included by every plot type other than that of a :func:`~komplot.surface` plot: the 3D axes in which a surface is drawn has no data coordinates to report, since a click in it determines a ray rather than a point on the surface, and is in any case the matplotlib gesture for rotating the view. A surface plot therefore has no :code:`connect_click` method, just as it has none of the other methods of the features that it does not support.
+
+A click is reported only if it is within the data displayed in the plot, which is bounded by the data limits of the plot axes: the extent of the image displayed by an :func:`~komplot.imview` or :func:`~komplot.volview` plot, and the range of the values plotted by a :func:`~komplot.plot` plot, the axes of which is padded beyond them, so that a click in the margin around a line plot is not reported. The data limits are not changed by a zoom, which changes only the view. Clicks in an auxiliary axes of a plot, such as that of a colorbar or of a slice selection slider, are not reported either, nor are clicks while a navigation mode of the figure toolbar, i.e. pan or zoom, is active, since those belong to the toolbar rather than to the plot.
 
 
 Sharing plot properties
