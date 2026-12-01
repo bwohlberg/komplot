@@ -251,6 +251,8 @@ Any number of callbacks may be registered for a plot, each of which is called, i
 
     iv.disconnect_click(cid)
 
+A `usage example <https://github.com/bwohlberg/komplot/blob/main/examples/imview.py>`__, reporting the value of the image pixel at the location of each click, is available.
+
 The support is provided by :class:`~komplot.ClickMixin`, which is included by every plot type other than that of a :func:`~komplot.surface` plot: the 3D axes in which a surface is drawn has no data coordinates to report, since a click in it determines a ray rather than a point on the surface, and is in any case the matplotlib gesture for rotating the view. A surface plot therefore has no :code:`connect_click` method, just as it has none of the other methods of the features that it does not support.
 
 A click is reported only if it is within the data displayed in the plot, which is bounded by the data limits of the plot axes: the extent of the image displayed by an :func:`~komplot.imview` or :func:`~komplot.volview` plot, and the range of the values plotted by a :func:`~komplot.plot` plot, the axes of which is padded beyond them, so that a click in the margin around a line plot is not reported. The data limits are not changed by a zoom, which changes only the view. Clicks in an auxiliary axes of a plot, such as that of a colorbar or of a slice selection slider, are not reported either, nor are clicks while a navigation mode of the figure toolbar, i.e. pan or zoom, is active, since those belong to the toolbar rather than to the plot.
