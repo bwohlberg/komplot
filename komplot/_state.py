@@ -90,6 +90,23 @@ def data_limits(data: np.ndarray) -> Tuple[float, float]:
     return float(np.nanmin(data)), float(np.nanmax(data))
 
 
+def _float_pair(values: Tuple[Any, Any]) -> Tuple[float, float]:
+    """Convert a pair of values to a pair of floats.
+
+    Values reported in the status of a plot are converted to float,
+    whatever the numeric type with which matplotlib or numpy recorded
+    them, so that the status of a plot is independent of the type of the
+    data displayed in it, and is readable when it is displayed.
+
+    Args:
+        values: Pair of values to convert.
+
+    Returns:
+        The values as a tuple of floats.
+    """
+    return float(values[0]), float(values[1])
+
+
 def figure_and_axes(
     ax: Optional[Axes],
     figsize: Optional[Tuple[int, int]] = None,
@@ -225,6 +242,27 @@ class Plot:
             if handler(event):
                 return True
         return False
+
+    def status(self) -> Dict[str, Any]:
+        """Get the status of the interactive features of this plot.
+
+        Each class of which a plot is composed may define this method to
+        report the state of the features that it provides, the status of
+        a plot being the merge of the dicts contributed by its classes,
+        in order of declaration of the mixin classes. The status of an
+        image view, for example, consists of the axis limits contributed
+        by :class:`.ZoomMixin` together with the colormap range and its
+        bounds contributed by :class:`.ColorbarMixin`, while that of a
+        volume view also includes the slice index contributed by
+        :class:`.SliceMixin`. A class that provides no interactive
+        features contributes nothing, so that the status of a surface
+        plot, which supports neither zoom nor colormap range
+        adjustment, is an empty dict.
+
+        Returns:
+            Dict of status values, keyed by name.
+        """
+        return {}
 
     def help_section(self) -> Optional[HelpSection]:
         """Get the help for the interactive features of this class.
@@ -387,6 +425,29 @@ class ZoomMixin:
             ylim = ylim[::-1]
         msg = f"Zoom to [{ylim[0]:.1f}:{ylim[1]:.1f}, {xlim[0]:.1f}:{xlim[1]:.1f}]"
         self.toolbar_message(msg)  # type: ignore[attr-defined]
+
+    def status(self) -> Dict[str, Any]:
+        """Get the status of the zoom of this plot.
+
+        Each pair of limits is reported in the order in which the axes
+        records it, which is inverted for the `y` axis of an image
+        display.
+
+        Returns:
+            Status dict extended with the current axis limits, i.e. the
+            bounds of the zoom window, as :code:`"xlim"` and
+            :code:`"ylim"`, and the reference limits to which zoom out
+            is constrained, as :code:`"xlim_ref"` and
+            :code:`"ylim_ref"`. The plot is not zoomed if the current
+            limits are equal to the reference limits.
+        """
+        return {
+            **super().status(),  # type: ignore[misc]
+            "xlim": _float_pair(self.axes.get_xlim()),
+            "ylim": _float_pair(self.axes.get_ylim()),
+            "xlim_ref": _float_pair(self.xlim_ref),
+            "ylim_ref": _float_pair(self.ylim_ref),
+        }
 
     def help_section(self) -> Optional[HelpSection]:
         """Get the help for mouse wheel zoom.
@@ -707,6 +768,29 @@ class ColorbarMixin:
         msg = f"Color map vmax set to {self.cmap_limits[1]:.1f}"
         self.toolbar_message(msg)  # type: ignore[attr-defined]
 
+    def status(self) -> Dict[str, Any]:
+        """Get the status of the colormap range of this plot.
+
+        The range is reported whether or not the plot has a colorbar of
+        its own, since it may be adjusted via :meth:`shift_cmap_vmin`
+        and :meth:`shift_cmap_vmax` by a plot that has none, which is
+        not the case for the interactive adjustment described by
+        :meth:`help_section`.
+
+        Returns:
+            Status dict extended with the current colormap limits, as
+            :code:`"cmap_limits"`, the bounds within which they may be
+            adjusted, as :code:`"cmap_bounds"`, and the colormap share
+            group of the plot, as :code:`"cmap_group"`, which is
+            ``None`` if it does not belong to one.
+        """
+        return {
+            **super().status(),  # type: ignore[misc]
+            "cmap_limits": self.cmap_limits,
+            "cmap_bounds": _float_pair((self.vmin_bound, self.vmax_bound)),
+            "cmap_group": self.cmap_group,
+        }
+
     def help_section(self) -> Optional[HelpSection]:
         """Get the help for colormap range adjustment.
 
@@ -908,6 +992,23 @@ class SliceMixin:
 
         msg = f"Slice index {self._slice_index} of {self.volume.shape[0]}"
         self.toolbar_message(msg)  # type: ignore[attr-defined]
+
+    def status(self) -> Dict[str, Any]:
+        """Get the status of the slice selection of this plot.
+
+        Returns:
+            Status dict extended with the index of the displayed volume
+            slice, as :code:`"slice_index"`, the number of slices of the
+            volume, as :code:`"num_slices"`, and the slice share group
+            of the plot, as :code:`"slice_group"`, which is ``None`` if
+            it does not belong to one.
+        """
+        return {
+            **super().status(),  # type: ignore[misc]
+            "slice_index": self.slice_index,
+            "num_slices": self.num_slices,
+            "slice_group": self.slice_group,
+        }
 
     def help_section(self) -> Optional[HelpSection]:
         """Get the help for volume slice selection.

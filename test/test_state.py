@@ -697,3 +697,170 @@ class TestColorbarMixin:
         xlim_ref = cbplot.xlim_ref
         cbplot.zoom_view(np.mean(xlim_ref), 2.0, 0.5)
         assert np.diff(cbplot.axes.get_xlim()) < np.diff(xlim_ref)
+
+
+#: Status keys contributed by each of the feature mixin classes
+ZOOM_STATUS_KEYS = ["xlim", "ylim", "xlim_ref", "ylim_ref"]
+CMAP_STATUS_KEYS = ["cmap_limits", "cmap_bounds", "cmap_group"]
+SLICE_STATUS_KEYS = ["slice_index", "num_slices", "slice_group"]
+
+
+class TestStatusComposition:
+    """Tests for the composition of the plot status by the mixins."""
+
+    @pytest.mark.parametrize(
+        "plot_type,keys",
+        [
+            (kplt.SurfacePlot, []),
+            (kplt.LinePlot, ZOOM_STATUS_KEYS),
+            (kplt.ContourPlot, ZOOM_STATUS_KEYS + CMAP_STATUS_KEYS),
+            (kplt.ImageView, ZOOM_STATUS_KEYS + CMAP_STATUS_KEYS),
+            (
+                kplt.VolumeView,
+                ZOOM_STATUS_KEYS + CMAP_STATUS_KEYS + SLICE_STATUS_KEYS,
+            ),
+        ],
+    )
+    def test_status_keys(self, plot_type, keys, image, volume, surface_data):
+        """Each plot type should report the status of the features it provides."""
+        data = {
+            kplt.SurfacePlot: surface_data,
+            kplt.LinePlot: image[0],
+            kplt.ContourPlot: surface_data,
+            kplt.ImageView: image,
+            kplt.VolumeView: volume,
+        }[plot_type]
+        assert list(plot_type(data).status().keys()) == keys
+
+    def test_custom_composition(self):
+        """A plot type should report the status of its own mixins alone."""
+        assert list(ZoomTestPlot().status().keys()) == ZOOM_STATUS_KEYS
+
+    def test_no_features(self, surface_data):
+        """A plot type providing no interactive features should report nothing."""
+        assert kplt.SurfacePlot(surface_data).status() == {}
+
+    def test_base_class_status(self):
+        """The base class should report nothing of its own."""
+        fig, ax = plt.subplots()
+        assert Plot(figure=fig, axes=ax).status() == {}
+
+    def test_status_is_a_new_dict(self, image):
+        """The reported status should not be shared between calls."""
+        iview = kplt.ImageView(image)
+        status = iview.status()
+        status["xlim"] = None
+        assert iview.status()["xlim"] is not None
+
+    def test_values_are_floats(self, image):
+        """Numeric values should be floats, whatever matplotlib recorded.
+
+        The type is compared rather than tested with isinstance since
+        numpy.float64, which is the type in which matplotlib records
+        axis limits, is a subclass of float.
+        """
+        status = AutoscaledColorbarTestPlot(image.astype(int)).status()
+        for key in ZOOM_STATUS_KEYS + ["cmap_limits", "cmap_bounds"]:
+            assert all(type(value) is float for value in status[key])
+
+
+class TestZoomStatus:
+    """Tests for the status reported by class ZoomMixin."""
+
+    def test_limits(self):
+        """The current and reference axis limits should be reported."""
+        zplot = ZoomTestPlot(xlim=(1.0, 3.0), ylim=(-1.0, 5.0))
+        status = zplot.status()
+        assert status["xlim"] == (1.0, 3.0)
+        assert status["ylim"] == (-1.0, 5.0)
+        assert status["xlim_ref"] == (1.0, 3.0)
+        assert status["ylim_ref"] == (-1.0, 5.0)
+
+    def test_limits_after_zoom(self):
+        """The current limits should follow a zoom, the reference limits not."""
+        zplot = ZoomTestPlot()
+        zplot.zoom_view(5.0, 5.0, 0.5)
+        status = zplot.status()
+        assert status["xlim"] == pytest.approx((2.5, 7.5))
+        assert status["ylim"] == pytest.approx((2.5, 7.5))
+        assert status["xlim_ref"] == (0.0, 10.0)
+        assert status["ylim_ref"] == (0.0, 10.0)
+
+    def test_inverted_y_axis(self, image):
+        """Limits should be reported in the order in which the axes records them."""
+        status = kplt.ImageView(image).status()
+        assert status["ylim"][0] > status["ylim"][1]
+
+
+class TestColorbarStatus:
+    """Tests for the status reported by class ColorbarMixin."""
+
+    def test_limits_and_bounds(self, image):
+        """The colormap limits and adjustment bounds should be reported."""
+        cbplot = ClippedColorbarTestPlot(image, 10.0, 20.0)
+        status = cbplot.status()
+        assert status["cmap_limits"] == cbplot.cmap_limits
+        assert status["cmap_bounds"] == (cbplot.vmin_bound, cbplot.vmax_bound)
+        assert status["cmap_limits"] != status["cmap_bounds"]
+
+    def test_limits_after_shift(self, image):
+        """The reported limits should follow an adjustment of the range."""
+        cbplot = ClippedColorbarTestPlot(image, 10.0, 20.0)
+        cbplot.shift_cmap_vmin(-0.1)
+        status = cbplot.status()
+        assert status["cmap_limits"] == cbplot.cmap_limits
+        assert status["cmap_limits"][0] < 10.0
+
+    def test_user_specified_bound(self, image):
+        """The reported bounds should follow a change to one of them."""
+        cbplot = ClippedColorbarTestPlot(image, 10.0, 20.0)
+        cbplot.vmin_bound = 8.0
+        assert cbplot.status()["cmap_bounds"][0] == 8.0
+
+    def test_no_colorbar(self, image):
+        """A plot without a colorbar should report its colormap range.
+
+        The range of such a plot may still be adjusted
+        programmatically, unlike the interactive adjustment described by
+        its help section.
+        """
+        iview = kplt.ImageView(image, show_cbar=False)
+        assert iview.cbar_axes is None
+        assert iview.status()["cmap_limits"] == iview.cmap_limits
+
+    def test_no_share_group(self, image):
+        """A plot that shares its colormap range with none should report None."""
+        assert kplt.ImageView(image).status()["cmap_group"] is None
+
+    def test_share_group(self, image):
+        """The colormap share group of a plot should be reported."""
+        iviews = [kplt.ImageView(image) for _ in range(2)]
+        group = kplt.share_cmap(iviews)
+        assert all(iview.status()["cmap_group"] is group for iview in iviews)
+
+
+class TestSliceStatus:
+    """Tests for the status reported by class SliceMixin."""
+
+    def test_index_and_count(self, volume):
+        """The slice index and the number of slices should be reported."""
+        vview = kplt.VolumeView(volume)
+        status = vview.status()
+        assert status["slice_index"] == 0
+        assert status["num_slices"] == volume.shape[0]
+
+    def test_index_after_change(self, volume):
+        """The reported index should follow a change of the displayed slice."""
+        vview = kplt.VolumeView(volume)
+        vview.slice_index = 2
+        assert vview.status()["slice_index"] == 2
+
+    def test_no_share_group(self, volume):
+        """A plot that shares its slice index with none should report None."""
+        assert kplt.VolumeView(volume).status()["slice_group"] is None
+
+    def test_share_group(self, volume):
+        """The slice share group of a plot should be reported."""
+        vviews = [kplt.VolumeView(volume) for _ in range(2)]
+        group = kplt.share_slice(vviews)
+        assert all(vview.status()["slice_group"] is group for vview in vviews)
