@@ -197,6 +197,24 @@ Each of the plotting functions returns a plot object that provides access to the
 and the colormap range of a plot with a colorbar may be adjusted via the
 :meth:`~komplot.ColorbarMixin.shift_cmap_vmin` and :meth:`~komplot.ColorbarMixin.shift_cmap_vmax` methods. Each shift, whether by mouse wheel scroll in the colorbar or by a call to one of those methods, is a fraction :attr:`~komplot.ColorbarMixin.cmap_delta` of the *current* colormap range, so that the number of shifts required to traverse a range is independent of its size, and is bounded by :attr:`~komplot.ColorbarMixin.vmin_bound` and :attr:`~komplot.ColorbarMixin.vmax_bound`, which default to the range of the displayed data. An initial colormap range narrower than the data, such as that specified by the :code:`vmin_quantile` parameter of :func:`~komplot.imview`, may therefore be widened to include all of the data, and either bound may be changed by assignment if some other limit is wanted. Narrowing of the range is limited to :attr:`~komplot.ColorbarMixin.cmap_span_min`, since a colormap range of zero is not reliably representable. The plot object corresponding to an axes may be retrieved via :func:`~komplot.plot_for_axes`, and all the plot objects of a figure via :func:`~komplot.plots`.
 
+The state of the interactive features of a plot is reported as a dict by its :meth:`~komplot.Plot.status` method. The status is assembled from the classes of which the plot is composed, as the help display is, so that it describes the features that are actually available in that plot
+
+.. code-block:: python
+
+    vv = kplt.volview(vol, show_cbar=True)
+    vv.status()
+
+which, for a volume of shape ``(128, 256, 256)`` with values spanning the unit interval, returns
+
+.. code-block:: python
+
+    {'xlim': (-0.5, 255.5), 'ylim': (255.5, -0.5),
+     'xlim_ref': (-0.5, 255.5), 'ylim_ref': (255.5, -0.5),
+     'cmap_limits': (0.0, 1.0), 'cmap_bounds': (0.0, 1.0), 'cmap_group': None,
+     'slice_index': 0, 'num_slices': 128, 'slice_group': None}
+
+Each feature reports its current state together with the context required to interpret it: :class:`~komplot.ZoomMixin` reports the bounds of the zoom window, as :code:`xlim` and :code:`ylim`, together with the reference limits to which zoom out is constrained, so that a plot is zoomed if they differ; :class:`~komplot.ColorbarMixin` reports the colormap range, the bounds within which it may be adjusted, and the colormap share group of the plot, if any; and :class:`~komplot.SliceMixin` reports the index of the displayed slice, the number of slices of the volume, and the slice share group of the plot, if any. Limits are reported in the order in which the axes records them, which is inverted for the `y` axis of an image display, and as floats, whatever the numeric type with which matplotlib recorded them. A plot that provides no interactive features, such as one created by :func:`~komplot.surface`, reports an empty dict, and a plot type composed from the feature mixin classes by a user reports the status of the features that it declares, without any further provision for it.
+
 
 Click callbacks
 ^^^^^^^^^^^^^^^
@@ -211,7 +229,7 @@ A function may be registered to be called on a cursor click within a plot, via t
     iv = kplt.imview(img)
     cid = iv.connect_click(report)
 
-The callback is called with the location of the click, as a :class:`~komplot.ClickLocation`, whenever the left mouse button is pressed within the axes of the plot, over the data displayed in it. The location is assembled from the classes of which the plot is composed, as the help display is, so that a :func:`~komplot.volview` plot reports the index of the displayed volume slice as well as the coordinates within it
+The callback is called with the location of the click, as a :class:`~komplot.ClickLocation`, whenever the left mouse button is pressed within the axes of the plot, over the data displayed in it. The location is assembled from the classes of which the plot is composed, as the help display and the status of a plot are, so that a :func:`~komplot.volview` plot reports the index of the displayed volume slice as well as the coordinates within it
 
 .. code-block:: python
 

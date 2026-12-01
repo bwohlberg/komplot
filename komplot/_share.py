@@ -79,6 +79,17 @@ class ShareGroup:
         """Determine whether a plot is a member of the group."""
         return any(member is plot for member in self.members())
 
+    def __repr__(self) -> str:
+        """Get a readable representation of the group.
+
+        The representation names the shared property and the number of
+        members of the group, so that a group appearing in the status of
+        a plot (see :meth:`komplot.Plot.status`) is readable when it is
+        displayed.
+        """
+        num = len(self)
+        return f"ShareGroup({self.key!r}, {num} member{'' if num == 1 else 's'})"
+
     def add(self, plot: Plot):
         """Add a plot to the group.
 

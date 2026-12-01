@@ -36,6 +36,14 @@ Version 0.0.5   (xxxx-xx-xx)
   method, so that the help for a figure describes the features that are
   available in it. The display is provided by the mpl-help package, which is a
   new dependency.
+• Add method status to the plot classes, reporting the state of the
+  interactive features of a plot as a dict. As for the help, the status is
+  assembled from the classes of which the plot is composed, so that it
+  describes the features that are available in it: the bounds of the zoom
+  window and the reference limits to which zoom out is constrained, the
+  colormap range and the bounds within which it may be adjusted, the index of
+  the displayed volume slice and the number of slices, and the share group of
+  each shared property.
 • Add support for registration of callback functions that are called when the
   left mouse button is pressed within a plot, over the data displayed in it,
   via new methods connect_click and disconnect_click. A callback is called
