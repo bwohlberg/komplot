@@ -194,9 +194,10 @@ class TestVolview:
         assert fem.plot_for_axes(vview.axes) is vview
 
     def test_feature_support(self, volume):
-        """The plot should support slice selection, colormap, and zoom."""
+        """The plot should support slice selection, colormap, zoom and clicks."""
         vview = kplt.volview(volume)
         assert isinstance(vview, (kplt.SliceMixin, kplt.ColorbarMixin, kplt.ZoomMixin))
+        assert isinstance(vview, kplt.ClickMixin)
         assert vview.num_slices == volume.shape[0]
         assert vview.vmin_ref == vview.axesimage.norm.vmin
         assert vview.xlim_ref == vview.axes.get_xlim()

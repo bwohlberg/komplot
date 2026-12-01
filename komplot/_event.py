@@ -26,11 +26,12 @@ from ._help import HELP_KEY, attach_help
 class FigureEventManager:
     """Manager for figure-based events.
 
-    Manage key-press events, dispatch mouse scroll events to the plot to
-    which they are directed, and maintain a record of the plots attached
-    to the figure. The key-press events provide monitoring of keys used
-    as modifiers for other events (e.g. mouse scroll while shift is
-    depressed) and also support the following keyboard shortcuts:
+    Manage key-press events, dispatch mouse scroll and button press
+    events to the plot to which they are directed, and maintain a record
+    of the plots attached to the figure. The key-press events provide
+    monitoring of keys used as modifiers for other events (e.g. mouse
+    scroll while shift is depressed) and also support the following
+    keyboard shortcuts:
 
     *q*
        Close figure. (This is also a standard keyboard shortcut.)
@@ -76,6 +77,7 @@ class FigureEventManager:
         fig.canvas.mpl_connect("key_release_event", self.key_release_handler)
         fig.canvas.mpl_connect("figure_leave_event", self.figure_leave_handler)
         fig.canvas.mpl_connect("scroll_event", self.scroll_event_handler)
+        fig.canvas.mpl_connect("button_press_event", self.button_press_handler)
 
     def key_press_handler(self, event: Event):
         """Callback for key press events."""
@@ -128,6 +130,20 @@ class FigureEventManager:
         plot = self.plot_for_axes(event.inaxes)
         if plot is not None:
             plot.handle_scroll(event)
+
+    def button_press_handler(self, event: Event):
+        """Callback for mouse button press events.
+
+        Dispatch the event to the plot that owns the axes in which it
+        occurred, if any, which reports it to the click callbacks
+        registered for that plot, if any.
+        """
+        assert hasattr(event, "inaxes")
+        if event.inaxes is None:
+            return
+        plot = self.plot_for_axes(event.inaxes)
+        if plot is not None:
+            plot.handle_click(event)
 
     def register_plot(self, plot: Plot):
         """Add a plot to the record of plots attached to the figure.

@@ -21,7 +21,12 @@ matplotlib.use("Agg", force=True)
 import matplotlib.pyplot as plt  # isort: skip
 import numpy as np  # isort: skip
 import pytest  # isort: skip
-from matplotlib.backend_bases import Event, KeyEvent, MouseEvent  # isort: skip
+from matplotlib.backend_bases import (  # isort: skip
+    Event,
+    KeyEvent,
+    MouseButton,
+    MouseEvent,
+)
 
 # -- Event simulation helpers ------------------------------------------------
 #
@@ -90,6 +95,67 @@ def scroll_in_axes(ax, xfrac: float = 0.5, yfrac: float = 0.5, button: str = "up
         y0 + yfrac * height,
         button=button,
     )._process()
+
+
+def click_at_data(ax, xdata: float, ydata: float, button=MouseButton.LEFT):
+    """Simulate a mouse button press at a data coordinate within an axes.
+
+    Args:
+        ax: Axes in which the button press event occurs.
+        xdata: Data `x` coordinate of the event.
+        ydata: Data `y` coordinate of the event.
+        button: Mouse button pressed.
+    """
+    fig = ax.get_figure()
+    fig.canvas.draw()
+    x, y = ax.transData.transform((xdata, ydata))
+    MouseEvent("button_press_event", fig.canvas, x, y, button=button)._process()
+
+
+def click_in_axes(ax, xfrac: float = 0.5, yfrac: float = 0.5, button=MouseButton.LEFT):
+    """Simulate a mouse button press at a relative position within an axes.
+
+    Args:
+        ax: Axes in which the button press event occurs.
+        xfrac: Horizontal position of the event as a fraction of the axes
+           width.
+        yfrac: Vertical position of the event as a fraction of the axes
+           height.
+        button: Mouse button pressed.
+    """
+    fig = ax.get_figure()
+    fig.canvas.draw()
+    x0, y0, width, height = ax.get_window_extent().bounds
+    MouseEvent(
+        "button_press_event",
+        fig.canvas,
+        x0 + xfrac * width,
+        y0 + yfrac * height,
+        button=button,
+    )._process()
+
+
+def left_click_event(ax, xdata: float, ydata: float) -> MouseEvent:
+    """Construct, without dispatching, a left button press event in an axes.
+
+    Args:
+        ax: Axes in which the button press event occurs.
+        xdata: Data `x` coordinate of the event.
+        ydata: Data `y` coordinate of the event.
+
+    Returns:
+        The constructed event, for passing directly to a handler.
+    """
+    fig = ax.get_figure()
+    fig.canvas.draw()
+    x, y = ax.transData.transform((xdata, ydata))
+    return MouseEvent("button_press_event", fig.canvas, x, y, button=MouseButton.LEFT)
+
+
+def click_outside_axes(fig, button=MouseButton.LEFT):
+    """Simulate a mouse button press outside of any axes of a figure."""
+    fig.canvas.draw()
+    MouseEvent("button_press_event", fig.canvas, 0, 0, button=button)._process()
 
 
 def scroll_outside_axes(fig, button: str = "up"):

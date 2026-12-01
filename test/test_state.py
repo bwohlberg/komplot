@@ -10,14 +10,27 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
-from conftest import scroll_at_data, scroll_in_axes
+from conftest import (
+    click_at_data,
+    click_in_axes,
+    left_click_event,
+    scroll_at_data,
+    scroll_in_axes,
+)
 from matplotlib.axes import Axes
 from matplotlib.colors import LogNorm
 from matplotlib.figure import Figure
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 
 import komplot as kplt
-from komplot import ColorbarMixin, Plot, ZoomMixin, figure_event_manager
+from komplot import (
+    ClickLocation,
+    ClickMixin,
+    ColorbarMixin,
+    Plot,
+    ZoomMixin,
+    figure_event_manager,
+)
 from komplot._state import data_limits, figure_and_axes, log_scale_kwargs
 
 
@@ -31,6 +44,20 @@ class ZoomTestPlot(ZoomMixin, Plot):
         ax.set_xlim(*xlim)
         ax.set_ylim(*ylim)
         self.init_zoom(zoom_scale=zoom_scale)
+
+
+class ClickTestPlot(ClickMixin, ZoomMixin, Plot):
+    """A minimal plot type supporting click callbacks, for testing the mixin."""
+
+    def __init__(self, xlim=(0.0, 10.0), ylim=(0.0, 10.0)):
+        """Create a figure and axes with a line spanning the axis limits."""
+        fig, ax = plt.subplots()
+        super().__init__(figure=fig, axes=ax)
+        ax.plot(xlim, ylim)
+        ax.set_xlim(*xlim)
+        ax.set_ylim(*ylim)
+        self.init_zoom()
+        self.init_click()
 
 
 class ColorbarTestPlot(ColorbarMixin, ZoomMixin, Plot):
@@ -864,3 +891,333 @@ class TestSliceStatus:
         vviews = [kplt.VolumeView(volume) for _ in range(2)]
         group = kplt.share_slice(vviews)
         assert all(vview.status()["slice_group"] is group for vview in vviews)
+
+
+class TestClickCallbacks:
+    """Tests for the click callbacks registered for a plot."""
+
+    def test_location(self, image):
+        """A callback should be called with the location of the click."""
+        locations = []
+        iview = kplt.ImageView(image)
+        iview.connect_click(locations.append)
+        click_at_data(iview.axes, 2.0, 3.0)
+        assert len(locations) == 1
+        assert locations[0].x == pytest.approx(2.0)
+        assert locations[0].y == pytest.approx(3.0)
+        assert locations[0].slice_index is None
+
+    def test_coordinates_are_floats(self, image):
+        """Coordinates should be floats, whatever matplotlib recorded."""
+        locations = []
+        iview = kplt.ImageView(image)
+        iview.connect_click(locations.append)
+        click_at_data(iview.axes, 2.0, 3.0)
+        # The type is compared rather than tested with isinstance since
+        # numpy.float64 is a subclass of float
+        assert type(locations[0].x) is float
+        assert type(locations[0].y) is float
+
+    def test_location_is_immutable(self, image):
+        """The location passed to a callback should not be modifiable.
+
+        The same location is passed to every callback registered for a
+        plot, so one callback must not be able to modify what another
+        receives.
+        """
+        locations = []
+        iview = kplt.ImageView(image)
+        iview.connect_click(locations.append)
+        click_at_data(iview.axes, 2.0, 3.0)
+        with pytest.raises(AttributeError):
+            locations[0].x = 0.0
+
+    @pytest.mark.parametrize(
+        "plot_type", [kplt.LinePlot, kplt.ContourPlot, kplt.ImageView, kplt.VolumeView]
+    )
+    def test_every_plot_type_with_click_support(
+        self, plot_type, image, volume, surface_data
+    ):
+        """Every plot type including the click mixin should report a click."""
+        data = {
+            kplt.LinePlot: image[0],
+            kplt.ContourPlot: surface_data,
+            kplt.ImageView: image,
+            kplt.VolumeView: volume,
+        }[plot_type]
+        locations = []
+        plot = plot_type(data)
+        plot.connect_click(locations.append)
+        click_in_axes(plot.axes)
+        assert len(locations) == 1
+        assert isinstance(locations[0], ClickLocation)
+
+    def test_plot_type_without_click_support(self, surface_data):
+        """A plot type that does not include the mixin should have no support.
+
+        A surface plot does not include the mixin, since the 3D axes in
+        which it is drawn has no data coordinates to report.
+        """
+        splot = kplt.SurfacePlot(surface_data)
+        assert not isinstance(splot, ClickMixin)
+        assert not hasattr(splot, "connect_click")
+        assert not splot.handle_click(left_click_event(splot.axes, 0.0, 0.0))
+
+    def test_custom_plot_type(self):
+        """A plot type composed in user code should report a click."""
+        locations = []
+        cplot = ClickTestPlot()
+        cplot.connect_click(locations.append)
+        click_at_data(cplot.axes, 5.0, 5.0)
+        assert len(locations) == 1
+
+    def test_distinct_connection_ids(self, image):
+        """Each registration should return a distinct identifier."""
+        iview = kplt.ImageView(image)
+        cids = [iview.connect_click(lambda loc: None) for _ in range(3)]
+        assert len(set(cids)) == 3
+
+    def test_callbacks_called_in_order(self, image):
+        """Callbacks should be called in the order in which they were registered."""
+        called = []
+        iview = kplt.ImageView(image)
+        for n in range(3):
+            iview.connect_click(lambda loc, n=n: called.append(n))
+        click_at_data(iview.axes, 2.0, 3.0)
+        assert called == [0, 1, 2]
+
+    def test_registered_callbacks(self, image):
+        """The registered callbacks should be reported in registration order."""
+        iview = kplt.ImageView(image)
+        callbacks = [locations.append for locations in ([], [], [])]
+        for callback in callbacks:
+            iview.connect_click(callback)
+        assert iview.click_callbacks() == callbacks
+
+    def test_same_callback_twice(self, image):
+        """A callback registered twice should be called twice."""
+        locations = []
+        iview = kplt.ImageView(image)
+        iview.connect_click(locations.append)
+        iview.connect_click(locations.append)
+        click_at_data(iview.axes, 2.0, 3.0)
+        assert len(locations) == 2
+
+    def test_disconnect(self, image):
+        """A disconnected callback should not be called."""
+        locations = []
+        iview = kplt.ImageView(image)
+        cid = iview.connect_click(locations.append)
+        iview.disconnect_click(cid)
+        click_at_data(iview.axes, 2.0, 3.0)
+        assert locations == []
+        assert iview.click_callbacks() == []
+
+    def test_disconnect_one_of_several(self, image):
+        """Disconnection should not affect the other callbacks."""
+        first: list = []
+        second: list = []
+        iview = kplt.ImageView(image)
+        cid = iview.connect_click(first.append)
+        iview.connect_click(second.append)
+        iview.disconnect_click(cid)
+        click_at_data(iview.axes, 2.0, 3.0)
+        assert first == []
+        assert len(second) == 1
+
+    @pytest.mark.parametrize("cid", [0, 17])
+    def test_disconnect_unknown_id(self, cid, image):
+        """Disconnection of an unregistered identifier should be ignored."""
+        iview = kplt.ImageView(image)
+        iview.connect_click(lambda loc: None)
+        iview.disconnect_click(cid)
+        assert len(iview.click_callbacks()) == 1
+
+    def test_disconnect_twice(self, image):
+        """Repeated disconnection of the same identifier should be ignored."""
+        iview = kplt.ImageView(image)
+        cid = iview.connect_click(lambda loc: None)
+        iview.disconnect_click(cid)
+        iview.disconnect_click(cid)
+        assert iview.click_callbacks() == []
+
+    @pytest.mark.parametrize("button", [2, 3])
+    def test_button_other_than_left(self, button, image):
+        """A click with a button other than the left should be ignored."""
+        locations = []
+        iview = kplt.ImageView(image)
+        iview.connect_click(locations.append)
+        click_at_data(iview.axes, 2.0, 3.0, button=button)
+        assert locations == []
+
+    def test_click_in_colorbar_axes(self, image):
+        """A click in the colorbar axes of the plot should be ignored."""
+        locations = []
+        iview = kplt.ImageView(image, show_cbar=True)
+        iview.connect_click(locations.append)
+        click_in_axes(iview.cbar_axes)
+        assert locations == []
+
+    def test_click_in_slider_axes(self, volume):
+        """A click in the slider axes of the plot should be ignored."""
+        locations = []
+        vview = kplt.VolumeView(volume)
+        vview.connect_click(locations.append)
+        assert vview.slider_axes is not None
+        click_in_axes(vview.slider_axes)
+        assert locations == []
+
+    def test_no_callbacks_registered(self, image):
+        """A click should not be claimed by a plot with no callbacks."""
+        iview = kplt.ImageView(image)
+        assert not iview.handle_click(left_click_event(iview.axes, 2.0, 3.0))
+
+    def test_click_claimed(self, image):
+        """A click reported to a callback should be claimed by the plot."""
+        iview = kplt.ImageView(image)
+        iview.connect_click(lambda loc: None)
+        assert iview.handle_click(left_click_event(iview.axes, 2.0, 3.0))
+
+    def test_navigation_mode(self, image, recording_toolbar):
+        """A click while a toolbar navigation mode is active should be ignored."""
+        locations = []
+        iview = kplt.ImageView(image)
+        iview.figure.canvas.toolbar = recording_toolbar
+        recording_toolbar.mode = "pan/zoom"
+        iview.connect_click(locations.append)
+        click_at_data(iview.axes, 2.0, 3.0)
+        assert locations == []
+
+    def test_navigation_mode_inactive(self, image, recording_toolbar):
+        """A click with a toolbar but no navigation mode should be reported."""
+        locations = []
+        iview = kplt.ImageView(image)
+        iview.figure.canvas.toolbar = recording_toolbar
+        recording_toolbar.mode = ""
+        iview.connect_click(locations.append)
+        click_at_data(iview.axes, 2.0, 3.0)
+        assert len(locations) == 1
+
+    def test_no_toolbar(self, image):
+        """A click in a figure with no toolbar should be reported."""
+        iview = kplt.ImageView(image)
+        assert iview.figure.canvas.toolbar is None
+        assert not iview.navigation_active()
+
+
+class TestVolumeClickLocation:
+    """Tests for the slice index reported with a click in a volume view."""
+
+    def test_slice_index(self, volume):
+        """The location should include the displayed slice index."""
+        locations = []
+        vview = kplt.VolumeView(volume)
+        vview.connect_click(locations.append)
+        click_at_data(vview.axes, 2.0, 3.0)
+        assert locations[0].slice_index == 0
+
+    def test_slice_index_after_change(self, volume):
+        """The reported index should be that displayed when the click occurred."""
+        locations = []
+        vview = kplt.VolumeView(volume)
+        vview.connect_click(locations.append)
+        click_at_data(vview.axes, 2.0, 3.0)
+        vview.slice_index = 2
+        click_at_data(vview.axes, 1.0, 1.0)
+        assert [location.slice_index for location in locations] == [0, 2]
+
+    def test_coordinates_within_slice(self, volume):
+        """The coordinates should be those of the displayed slice."""
+        locations = []
+        vview = kplt.VolumeView(volume)
+        vview.connect_click(locations.append)
+        vview.slice_index = 3
+        click_at_data(vview.axes, 2.0, 3.0)
+        assert locations[0].x == pytest.approx(2.0)
+        assert locations[0].y == pytest.approx(3.0)
+
+
+class TestClickInData:
+    """Tests for the exclusion of clicks outside the data of a plot."""
+
+    @pytest.fixture
+    def line_plot(self):
+        """A line plot, the axes of which extends beyond its data."""
+        x = np.linspace(0.0, 10.0, 32)
+        return kplt.LinePlot(x, x**2)
+
+    def test_axes_extends_beyond_data(self, line_plot):
+        """The fixture should provide a margin in which to click.
+
+        The axes of a line plot is padded beyond the range of the data
+        plotted in it, which is what makes a click within the axes but
+        outside the data possible at all; the axes of an image view, in
+        contrast, matches the extent of the image.
+        """
+        xlim = line_plot.axes.get_xlim()
+        assert xlim[0] < line_plot.axes.dataLim.intervalx[0]
+        assert xlim[1] > line_plot.axes.dataLim.intervalx[1]
+
+    def test_click_within_data(self, line_plot):
+        """A click within the data should be reported."""
+        locations = []
+        line_plot.connect_click(locations.append)
+        click_at_data(line_plot.axes, 5.0, 25.0)
+        assert len(locations) == 1
+
+    @pytest.mark.parametrize(
+        "xdata,ydata", [(-0.3, 50.0), (10.3, 50.0), (5.0, -2.0), (5.0, 102.0)]
+    )
+    def test_click_outside_data(self, xdata, ydata, line_plot):
+        """A click in the margin around the data should not be reported."""
+        locations = []
+        line_plot.connect_click(locations.append)
+        click_at_data(line_plot.axes, xdata, ydata)
+        assert locations == []
+
+    def test_predicate(self, line_plot):
+        """The predicate should distinguish the data from the margin."""
+        assert line_plot.click_in_data(left_click_event(line_plot.axes, 5.0, 25.0))
+        assert not line_plot.click_in_data(left_click_event(line_plot.axes, -0.3, 50.0))
+
+    def test_image_edge_pixel(self, image):
+        """A click in the outermost pixel of an image should be reported.
+
+        The data limits of an image view are the extent of the image,
+        which includes the outer half of each boundary pixel, so every
+        click within the axes is within the data. A click on the exact
+        boundary is not tested, since the round trip of the coordinates
+        through the display transform can place it either side.
+        """
+        locations = []
+        iview = kplt.ImageView(image)
+        iview.connect_click(locations.append)
+        click_at_data(iview.axes, -0.45, -0.45)
+        assert len(locations) == 1
+
+    def test_image_with_widened_axes(self, image):
+        """A click beyond an image in a widened axes should not be reported.
+
+        The axes of an image view matches the extent of the image, so a
+        click outside the image requires axis limits set by the user.
+        """
+        locations = []
+        iview = kplt.ImageView(image)
+        iview.connect_click(locations.append)
+        iview.axes.set_xlim(-2.0, 8.0)
+        click_at_data(iview.axes, -1.5, 3.0)
+        assert locations == []
+        click_at_data(iview.axes, 2.0, 3.0)
+        assert len(locations) == 1
+
+    def test_zoomed_plot(self, line_plot):
+        """A click within the data of a zoomed plot should be reported.
+
+        The data limits of an axes are unchanged by a zoom, which
+        changes only its view limits.
+        """
+        locations = []
+        line_plot.connect_click(locations.append)
+        line_plot.zoom_view(5.0, 25.0, 0.5)
+        click_at_data(line_plot.axes, 5.0, 25.0)
+        assert len(locations) == 1

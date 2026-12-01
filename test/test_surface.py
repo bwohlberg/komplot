@@ -10,6 +10,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
+from conftest import left_click_event
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 import komplot as kplt
@@ -147,6 +148,22 @@ class TestSurface:
         """A surface plot should have no mouse scroll event handlers."""
         splot = kplt.surface(surface_data)
         assert splot.scroll_handlers() == ()
+
+    def test_no_click_support(self, surface_data):
+        """A surface plot should not support click callbacks.
+
+        The 3D axes of a surface plot has no data coordinates to report:
+        a click in it determines a ray rather than a point on the
+        surface, so the plot type does not include the click mixin.
+        """
+        splot = kplt.surface(surface_data)
+        assert not isinstance(splot, kplt.ClickMixin)
+        assert not hasattr(splot, "connect_click")
+
+    def test_click_discarded(self, surface_data):
+        """A click in a surface plot should be discarded."""
+        splot = kplt.surface(surface_data)
+        assert not splot.handle_click(left_click_event(splot.axes, 0.0, 0.0))
 
     def test_event_manager_shared_figure(self, surface_data):
         """A single figure event manager should serve multiple axes."""

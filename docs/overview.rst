@@ -197,6 +197,10 @@ Each of the plotting functions returns a plot object that provides access to the
 and the colormap range of a plot with a colorbar may be adjusted via the
 :meth:`~komplot.ColorbarMixin.shift_cmap_vmin` and :meth:`~komplot.ColorbarMixin.shift_cmap_vmax` methods. Each shift, whether by mouse wheel scroll in the colorbar or by a call to one of those methods, is a fraction :attr:`~komplot.ColorbarMixin.cmap_delta` of the *current* colormap range, so that the number of shifts required to traverse a range is independent of its size, and is bounded by :attr:`~komplot.ColorbarMixin.vmin_bound` and :attr:`~komplot.ColorbarMixin.vmax_bound`, which default to the range of the displayed data. An initial colormap range narrower than the data, such as that specified by the :code:`vmin_quantile` parameter of :func:`~komplot.imview`, may therefore be widened to include all of the data, and either bound may be changed by assignment if some other limit is wanted. Narrowing of the range is limited to :attr:`~komplot.ColorbarMixin.cmap_span_min`, since a colormap range of zero is not reliably representable. The plot object corresponding to an axes may be retrieved via :func:`~komplot.plot_for_axes`, and all the plot objects of a figure via :func:`~komplot.plots`.
 
+
+Plot status
+^^^^^^^^^^^
+
 The state of the interactive features of a plot is reported as a dict by its :meth:`~komplot.Plot.status` method. The status is assembled from the classes of which the plot is composed, as the help display is, so that it describes the features that are actually available in that plot
 
 .. code-block:: python
@@ -214,6 +218,44 @@ which, for a volume of shape ``(128, 256, 256)`` with values spanning the unit i
      'slice_index': 0, 'num_slices': 128, 'slice_group': None}
 
 Each feature reports its current state together with the context required to interpret it: :class:`~komplot.ZoomMixin` reports the bounds of the zoom window, as :code:`xlim` and :code:`ylim`, together with the reference limits to which zoom out is constrained, so that a plot is zoomed if they differ; :class:`~komplot.ColorbarMixin` reports the colormap range, the bounds within which it may be adjusted, and the colormap share group of the plot, if any; and :class:`~komplot.SliceMixin` reports the index of the displayed slice, the number of slices of the volume, and the slice share group of the plot, if any. Limits are reported in the order in which the axes records them, which is inverted for the `y` axis of an image display, and as floats, whatever the numeric type with which matplotlib recorded them. A plot that provides no interactive features, such as one created by :func:`~komplot.surface`, reports an empty dict, and a plot type composed from the feature mixin classes by a user reports the status of the features that it declares, without any further provision for it.
+
+
+Click callbacks
+^^^^^^^^^^^^^^^
+
+A function may be registered to be called on a cursor click within a plot, via the :meth:`~komplot.ClickMixin.connect_click` method of the plot object
+
+.. code-block:: python
+
+    def report(loc):
+        print(f"clicked at ({loc.x:.1f}, {loc.y:.1f})")
+
+    iv = kplt.imview(img)
+    cid = iv.connect_click(report)
+
+The callback is called with the location of the click, as a :class:`~komplot.ClickLocation`, whenever the left mouse button is pressed within the axes of the plot, over the data displayed in it. The location is assembled from the classes of which the plot is composed, as the help display and the status of a plot are, so that a :func:`~komplot.volview` plot reports the index of the displayed volume slice as well as the coordinates within it
+
+.. code-block:: python
+
+    def report(loc):
+        print(f"clicked at ({loc.x:.1f}, {loc.y:.1f}) of slice {loc.slice_index}")
+
+    vv = kplt.volview(vol)
+    cid = vv.connect_click(report)
+
+the :attr:`~komplot.ClickLocation.slice_index` attribute being ``None`` for a plot that does not display slices of a volume.
+
+Any number of callbacks may be registered for a plot, each of which is called, in the order in which it was registered, on every reported click. The identifier returned by the registration removes that callback when it is passed to :meth:`~komplot.ClickMixin.disconnect_click`
+
+.. code-block:: python
+
+    iv.disconnect_click(cid)
+
+A `usage example <https://github.com/bwohlberg/komplot/blob/main/examples/imview.py>`__, reporting the value of the image pixel at the location of each click, is available.
+
+The support is provided by :class:`~komplot.ClickMixin`, which is included by every plot type other than that of a :func:`~komplot.surface` plot: the 3D axes in which a surface is drawn has no data coordinates to report, since a click in it determines a ray rather than a point on the surface, and is in any case the matplotlib gesture for rotating the view. A surface plot therefore has no :code:`connect_click` method, just as it has none of the other methods of the features that it does not support.
+
+A click is reported only if it is within the data displayed in the plot, which is bounded by the data limits of the plot axes: the extent of the image displayed by an :func:`~komplot.imview` or :func:`~komplot.volview` plot, and the range of the values plotted by a :func:`~komplot.plot` plot, the axes of which is padded beyond them, so that a click in the margin around a line plot is not reported. The data limits are not changed by a zoom, which changes only the view. Clicks in an auxiliary axes of a plot, such as that of a colorbar or of a slice selection slider, are not reported either, nor are clicks while a navigation mode of the figure toolbar, i.e. pan or zoom, is active, since those belong to the toolbar rather than to the plot.
 
 
 Sharing plot properties

@@ -22,7 +22,14 @@ from mpl_toolkits.axes_grid1.axes_divider import (
 )
 
 from ._layout import claim_reserved_axes, reserved_orientation
-from ._state import ColorbarMixin, Plot, ZoomMixin, data_limits, figure_and_axes
+from ._state import (
+    ClickMixin,
+    ColorbarMixin,
+    Plot,
+    ZoomMixin,
+    data_limits,
+    figure_and_axes,
+)
 
 try:
     import mplcursors as mplcrs  # type: ignore[import-not-found]
@@ -290,12 +297,12 @@ class ImageMixin:
         )
 
 
-class ImageView(ImageMixin, ColorbarMixin, ZoomMixin, Plot):
+class ImageView(ImageMixin, ClickMixin, ColorbarMixin, ZoomMixin, Plot):
     """A display of an image.
 
     A display of an image, supporting the interactive features provided
-    by :class:`.FigureEventManager`, :class:`.ColorbarMixin`, and
-    :class:`.ZoomMixin`. It is usually constructed via the
+    by :class:`.FigureEventManager`, :class:`.ColorbarMixin`,
+    :class:`.ZoomMixin`, and :class:`.ClickMixin`. It is usually constructed via the
     :func:`imview` function, which additionally provides convenient
     specification of the colormap limits.
 
@@ -365,6 +372,7 @@ class ImageView(ImageMixin, ColorbarMixin, ZoomMixin, Plot):
             title=title,
         )
         self.init_zoom()
+        self.init_click()
         if show:
             self.show_new_figure()
 

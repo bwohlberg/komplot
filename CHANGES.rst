@@ -44,14 +44,24 @@ Version 0.0.5   (xxxx-xx-xx)
   colormap range and the bounds within which it may be adjusted, the index of
   the displayed volume slice and the number of slices, and the share group of
   each shared property.
+• Add support for registration of callback functions that are called when the
+  left mouse button is pressed within a plot, over the data displayed in it,
+  via new methods connect_click and disconnect_click. A callback is called
+  with the location of the click, as a new ClickLocation class, which reports
+  the coordinates within the plot together with the index of the displayed
+  volume slice for a plot that displays slices of a volume. As for the help,
+  the location is assembled from the classes of which the plot is composed.
+  The support is provided by a new feature mixin class, ClickMixin, which is
+  included by every plot type other than surface, the 3D axes of which has no
+  data coordinates to report.
 • Major restructuring of the class hierarchy: each plot type is now a single
   class, combining plot state, construction, and event handling, composed
-  from feature mixin classes (ZoomMixin, ColorbarMixin, ImageMixin, and
-  SliceMixin). The plot state classes GenericPlot, ZoomablePlot, and
-  ColorbarPlot, and the event manager classes AxesEventManager,
-  ZoomEventManager, ColorbarEventManager, ImageViewEventManager, and
-  VolumeViewEventManager have been deprecated, FigureEventManager being
-  retained.
+  from feature mixin classes (ZoomMixin, ColorbarMixin, ImageMixin,
+  SliceMixin, and ClickMixin). The plot state classes GenericPlot,
+  ZoomablePlot, and ColorbarPlot, and the event manager classes
+  AxesEventManager, ZoomEventManager, ColorbarEventManager,
+  ImageViewEventManager, and VolumeViewEventManager have been deprecated,
+  FigureEventManager being retained.
 • Add functions share_cmap, share_slice, unshare_cmap, and unshare_slice,
   supporting sharing of colormap range and volume slice index between any
   number of plots, in the same or in different figures. They replace methods

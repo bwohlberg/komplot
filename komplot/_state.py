@@ -16,10 +16,12 @@ the features it supports via its base classes. For example
 
 ::
 
-    class VolumeView(SliceMixin, ImageMixin, ColorbarMixin, ZoomMixin, Plot):
+    class VolumeView(
+        SliceMixin, ImageMixin, ClickMixin, ColorbarMixin, ZoomMixin, Plot
+    ):
 
-declares a plot type supporting slice selection, image display, colormap
-range adjustment, and axis zoom. Mouse scroll events are offered to the
+declares a plot type supporting slice selection, image display,
+callbacks on a cursor click, colormap range adjustment, and axis zoom. Mouse scroll events are offered to the
 handlers of each feature in the order in which the mixins are declared,
 the first handler that claims the event terminating the dispatch.
 
@@ -32,13 +34,14 @@ former.
 from __future__ import annotations
 
 import warnings
-from typing import TYPE_CHECKING, Any, Callable, Dict, Optional, Tuple, Union
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, Union
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.axes import Axes
-from matplotlib.backend_bases import Event
+from matplotlib.backend_bases import Event, MouseButton
 from matplotlib.colors import Normalize
 from matplotlib.figure import Figure
 from matplotlib.widgets import Slider
@@ -57,6 +60,34 @@ if TYPE_CHECKING:
 LogScaleType = Union[bool, Dict[str, Any]]
 
 ScrollHandlerType = Callable[[Event], bool]
+
+
+@dataclass(frozen=True)
+class ClickLocation:
+    """Location of a cursor click within a plot.
+
+    The location of a click, as passed to each of the callbacks
+    registered for a plot via :meth:`.ClickMixin.connect_click`. It is
+    assembled from the classes of which the plot is composed, each of
+    which contributes the components of the location that it determines,
+    so that a plot type displaying slices of a volume reports the
+    displayed slice as well as the coordinates within it. It is
+    immutable, since the same location is passed to every callback
+    registered for the plot.
+
+    Attributes:
+        x: Data `x` coordinate of the click.
+        y: Data `y` coordinate of the click.
+        slice_index: Index of the displayed volume slice, or ``None``
+           for a plot that does not display slices of a volume.
+    """
+
+    x: float
+    y: float
+    slice_index: Optional[int] = None
+
+
+ClickCallbackType = Callable[[ClickLocation], None]
 
 
 def log_scale_kwargs(log: LogScaleType) -> Optional[Dict[str, Any]]:
@@ -243,6 +274,24 @@ class Plot:
                 return True
         return False
 
+    def handle_click(self, event: Event) -> bool:
+        """Offer a mouse button press event to the callbacks of this plot.
+
+        A plot type supports callbacks on a cursor click within it by
+        including :class:`.ClickMixin`, which overrides this method. A
+        plot type that does not, such as a surface plot, the 3D axes of
+        which has no data coordinates to report, discards the event.
+
+        Args:
+            event: Mouse button press event.
+
+        Returns:
+            ``True`` if the event was reported to at least one callback,
+            which it never is for a plot type that provides no support
+            for click callbacks.
+        """
+        return False
+
     def status(self) -> Dict[str, Any]:
         """Get the status of the interactive features of this plot.
 
@@ -280,6 +329,157 @@ class Plot:
             or ``None`` if it provides none.
         """
         return None
+
+
+class ClickMixin:
+    """Mixin class providing callbacks on a cursor click within a plot.
+
+    Each callback registered via :meth:`connect_click` is called with
+    the location of the click, as a :class:`.ClickLocation`, whenever
+    the left mouse button is pressed within the plot axes, over the
+    data displayed in it. A plot type including this mixin must call
+    :meth:`init_click` in its initializer.
+
+    The mixin is not included by a plot type the axes of which has no
+    data coordinates to report, such as the 3D axes of a surface plot:
+    a click in such an axes determines a ray rather than a point on the
+    surface, and is in any case the matplotlib gesture for rotating the
+    view.
+    """
+
+    axes: Axes
+    figure: Figure
+    _click_callbacks: Dict[int, ClickCallbackType]
+    _click_cid: int
+
+    def init_click(self):
+        """Initialize click callback support."""
+        self._click_callbacks = {}
+        self._click_cid = 0
+
+    def connect_click(self, callback: ClickCallbackType) -> int:
+        """Register a callback called on a cursor click within this plot.
+
+        The callback is called with the location of the click, as a
+        :class:`.ClickLocation`, whenever the left mouse button is
+        pressed within the axes of this plot, over the data displayed
+        in it. Clicks outside the data, in an auxiliary axes of the
+        plot, such as that of its colorbar or of its slice selection
+        slider, or while a navigation mode of the figure toolbar is
+        active, i.e. while pan or zoom is selected, are not reported,
+        the last of these belonging to the toolbar rather than to the
+        plot. Any number of callbacks may be registered, each of which
+        is called, in the order in which they were registered, on every
+        reported click.
+
+        Args:
+            callback: Function called with the location of a click.
+
+        Returns:
+            Connection identifier, for use in a subsequent call to
+            :meth:`disconnect_click`.
+        """
+        self._click_cid += 1
+        self._click_callbacks[self._click_cid] = callback
+        return self._click_cid
+
+    def disconnect_click(self, cid: int):
+        """Remove a click callback registered for this plot.
+
+        A connection identifier that does not correspond to a registered
+        callback, including that of a callback that has already been
+        removed, is ignored.
+
+        Args:
+            cid: Connection identifier returned by
+               :meth:`connect_click`.
+        """
+        self._click_callbacks.pop(cid, None)
+
+    def click_callbacks(self) -> List[ClickCallbackType]:
+        """Get the click callbacks registered for this plot.
+
+        Returns:
+            List of registered callbacks, in the order in which they
+            were registered.
+        """
+        return list(self._click_callbacks.values())
+
+    def click_in_data(self, event: Event) -> bool:
+        """Determine whether a click is within the data of this plot.
+
+        The data of a plot is bounded by the data limits of its axes,
+        which are the extent of the image displayed by an image view or
+        a volume view, and the range of the values plotted by a line
+        plot, the axes of which usually extends beyond them, so that a
+        click in the margin around a line plot is not within its data.
+
+        Args:
+            event: Mouse button press event.
+
+        Returns:
+            ``True`` if the location of the click is within the data
+            limits of the plot axes.
+        """
+        assert hasattr(event, "xdata") and hasattr(event, "ydata")
+        if event.xdata is None or event.ydata is None:
+            return False
+        return bool(self.axes.dataLim.contains(event.xdata, event.ydata))
+
+    def click_location(self, event: Event) -> ClickLocation:
+        """Get the location of a click event within this plot.
+
+        Each class of which a plot is composed may extend this method
+        with the components of the location that it determines, as
+        :class:`.SliceMixin` does with the index of the displayed
+        volume slice.
+
+        Args:
+            event: Mouse button press event within the axes of this
+               plot.
+
+        Returns:
+            Location of the click.
+        """
+        assert hasattr(event, "xdata") and hasattr(event, "ydata")
+        return ClickLocation(x=float(event.xdata), y=float(event.ydata))
+
+    def handle_click(self, event: Event) -> bool:
+        """Offer a mouse button press event to the callbacks of this plot.
+
+        Args:
+            event: Mouse button press event.
+
+        Returns:
+            ``True`` if the event was reported to at least one callback.
+        """
+        assert hasattr(event, "inaxes") and hasattr(event, "button")
+        if not self._click_callbacks:
+            return False
+        if event.inaxes is not self.axes:  # e.g. a colorbar or slider axes
+            return False
+        if event.button != MouseButton.LEFT:
+            return False
+        if self.navigation_active():
+            return False
+        if not self.click_in_data(event):
+            return False
+        location = self.click_location(event)
+        for callback in self.click_callbacks():
+            callback(location)
+        return True
+
+    def navigation_active(self) -> bool:
+        """Determine whether a toolbar navigation mode is active.
+
+        Returns:
+            ``True`` if the figure has a toolbar on which a navigation
+            mode, i.e. pan or zoom, is selected.
+        """
+        toolbar = self.figure.canvas.toolbar
+        if toolbar is None:
+            return False
+        return bool(str(getattr(toolbar, "mode", "")))
 
 
 class ZoomMixin:
@@ -992,6 +1192,25 @@ class SliceMixin:
 
         msg = f"Slice index {self._slice_index} of {self.volume.shape[0]}"
         self.toolbar_message(msg)  # type: ignore[attr-defined]
+
+    def click_location(self, event: Event) -> ClickLocation:
+        """Get the location of a click event within this plot.
+
+        Extend the location determined by :class:`.ClickMixin`, which
+        this method requires, with the index of the displayed slice, so
+        that a click is reported with the slice within which it
+        occurred.
+
+        Args:
+            event: Mouse button press event within the axes of this
+               plot.
+
+        Returns:
+            Location of the click, extended with the index of the
+            displayed volume slice.
+        """
+        location = super().click_location(event)  # type: ignore[misc]
+        return replace(location, slice_index=self.slice_index)
 
     def status(self) -> Dict[str, Any]:
         """Get the status of the slice selection of this plot.
