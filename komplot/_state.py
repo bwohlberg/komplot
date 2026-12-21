@@ -45,12 +45,12 @@ from matplotlib.backend_bases import Event, MouseButton
 from matplotlib.colors import Normalize
 from matplotlib.figure import Figure
 from matplotlib.widgets import Slider
-from mpl_help import HelpSection, KeyBinding
 from mpl_toolkits.axes_grid1.axes_divider import (
     AxesDivider,  # type: ignore[import-untyped]
 )
 
 from ._event import attach_figure_event_manager
+from ._help import HelpSection, KeyBinding
 from ._layout import RESERVED_NAMES
 
 if TYPE_CHECKING:

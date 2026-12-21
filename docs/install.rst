@@ -17,6 +17,21 @@ installed using
 
    pip install komplot[examples]
 
+The help display for the interactive features of a figure (see the help
+display section of the :doc:`overview`) is provided by the `mpl-help
+<https://github.com/bwohlberg/mpl-help>`__ package, which is an optional
+dependency since it is not available for all of the package managers via
+which KomPlot may be installed. It may be installed together with KomPlot
+using
+::
+
+   pip install komplot[help]
+
+or on its own, at any time, using
+::
+
+   pip install mpl-help
+
 
 From GitHub
 -----------

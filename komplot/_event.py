@@ -9,18 +9,20 @@
 
 from __future__ import annotations
 
+import warnings
 from typing import TYPE_CHECKING, List, Optional
 
 import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
 from matplotlib.backend_bases import Event
 from matplotlib.figure import Figure
-from mpl_help import HelpManager
 
 if TYPE_CHECKING:
+    from mpl_help import HelpManager
+
     from ._state import Plot
 
-from ._help import HELP_KEY, attach_help
+from . import _help
 
 
 class FigureEventManager:
@@ -92,11 +94,16 @@ class FigureEventManager:
             self.fig.set_size_inches(
                 self.fig.get_size_inches() / self.fig_scale, forward=True  # type: ignore[arg-type]
             )
-        elif event.key == HELP_KEY and self._help_manager is None:
+        elif event.key == _help.HELP_KEY and self._help_manager is None:
             # The help display is created when it is first required, since it
             # describes the plots of the figure, which are not all constructed
             # when this manager is; once created, it handles the key itself
-            self.show_help()
+            if _help.help_display_available():
+                self.show_help()
+            else:
+                # Raising here would be reported as an unhandled exception in
+                # an event callback rather than to the user pressing the key
+                warnings.warn(_help.HELP_UNAVAILABLE)
         elif event.key in self.monitored_keys:
             self.key_pressed[event.key] = True
 
@@ -159,9 +166,13 @@ class FigureEventManager:
 
         The help is also displayed, and hidden, by pressing the
         :data:`komplot._help.HELP_KEY` key within the figure.
+
+        Raises:
+            RuntimeError: If the optional mpl-help dependency, which
+               provides the display, is not installed.
         """
         if self._help_manager is None:
-            self._help_manager = attach_help(self.fig, self.plots)
+            self._help_manager = _help.attach_help(self.fig, self.plots)
         self._help_manager.show()
 
     def _discard_help(self):
@@ -302,7 +313,9 @@ def show_help(fig: Optional[Figure] = None):
 
     Raises:
         RuntimeError: If the figure has no attached event manager, as it
-           has not if no plot has been created in it.
+           has not if no plot has been created in it, or if the optional
+           mpl-help dependency, which provides the display, is not
+           installed.
     """
     if fig is None:
         fig = plt.gcf()

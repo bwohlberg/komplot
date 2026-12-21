@@ -157,7 +157,7 @@ The interactive features of a figure are described in a help display, which is o
     iv = kplt.imview(img, show_cbar=True)
     kplt.show_help(iv.figure)
 
-The display itself is provided by the `mpl-help <https://github.com/bwohlberg/mpl-help>`__ package.
+The display itself is provided by the `mpl-help <https://github.com/bwohlberg/mpl-help>`__ package, which is an optional dependency (see :doc:`install`). The help for a figure is assembled whether or not it is installed, each plot class describing its own features via its :code:`help_section` method, but it can only be displayed when it is: without it, :func:`~komplot.show_help` raises a :exc:`RuntimeError`, and the :code:`?` key emits a warning.
 Figure Layout
 =============
 

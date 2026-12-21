@@ -20,13 +20,19 @@ from conftest import press_key
 from matplotlib.text import Text
 
 import komplot as kplt
-from komplot import Plot, SliceMixin
+from komplot import Plot, SliceMixin, _help
 from komplot._help import (
     HELP_KEY,
     HELP_TITLE,
     figure_help_section,
+    help_display_available,
     plot_help_sections,
     plot_type_name,
+)
+
+#: Mark for tests that cannot run without the optional mpl-help package
+requires_display = pytest.mark.skipif(
+    not help_display_available(), reason="the mpl-help package is not installed"
 )
 
 
@@ -229,6 +235,7 @@ class TestAssembly:
         assert plot_type_name(kplt.LinePlot) == "line plot"
 
 
+@requires_display
 class TestDisplay:
     """Tests for the display of the help for a figure."""
 
@@ -321,3 +328,40 @@ class TestDisplay:
         assert first is not second
         assert "Display the next or previous volume slice" not in help_text(first)
         assert "Display the next or previous volume slice" in help_text(second)
+
+
+class TestDisplayUnavailable:
+    """Tests for behaviour when the optional mpl-help package is absent.
+
+    The absence of the package is simulated so that these tests run
+    whether or not it is installed.
+    """
+
+    @pytest.fixture
+    def no_display(self, monkeypatch):
+        """Simulate the absence of the mpl-help package."""
+        monkeypatch.setattr(_help, "help_display_available", lambda: False)
+
+    def test_sections_assembled(self, no_display, volume):
+        """The help sections should be assembled without the display."""
+        vview = kplt.volview(volume, show_cbar=True)
+        assert titles([vview]) == [
+            "Zoom",
+            "Colormap Range",
+            "Image",
+            "Volume Slice",
+        ]
+
+    def test_show_help_raises(self, no_display, image):
+        """An explicit request for the help should report the omission."""
+        iview = kplt.imview(image, show_cbar=True)
+        with pytest.raises(RuntimeError, match="mpl-help"):
+            kplt.show_help(iview.figure)
+
+    def test_key_warns(self, no_display, image):
+        """The help key should warn rather than display the help."""
+        iview = kplt.imview(image, show_cbar=True)
+        numbers = set(plt.get_fignums())
+        with pytest.warns(UserWarning, match="mpl-help"):
+            press_key(iview.figure, HELP_KEY)
+        assert set(plt.get_fignums()) == numbers

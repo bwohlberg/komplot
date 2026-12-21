@@ -15,12 +15,12 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.colors import Colormap, Normalize
 from matplotlib.figure import Figure
-from mpl_help import HelpSection, KeyBinding
 from mpl_toolkits.axes_grid1 import make_axes_locatable  # type: ignore[import-untyped]
 from mpl_toolkits.axes_grid1.axes_divider import (
     AxesDivider,  # type: ignore[import-untyped]
 )
 
+from ._help import HelpSection, KeyBinding
 from ._layout import claim_reserved_axes, reserved_orientation
 from ._state import (
     ClickMixin,
