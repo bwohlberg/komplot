@@ -150,14 +150,14 @@ Note that none of the keyboard shortcuts (including detection of the shift key w
 Help display
 ^^^^^^^^^^^^
 
-The interactive features of a figure are described in a help display, which is opened and closed by the :code:`?` key within the figure. The help is assembled from the classes of which the plots of the figure are composed, each of which describes the features that it provides, so that the help for a figure describes the features that are actually available in it: that for a figure containing an image view and a line plot describes the colormap range adjustment of the former and the zoom of both, annotating the former with the plots to which it applies, while that for a figure containing only a surface plot, which supports neither, describes only the features of the figure itself. Since keyboard shortcuts are not functional in a Jupyter notebook, as noted above, the help may also be displayed by a call to :func:`~komplot.show_help`
+The interactive features of a figure are described in a help display, which is opened and closed by the :code:`?` key within the figure. The help is assembled from the classes of which the plots of the figure are composed, each of which describes the features that it provides via its :meth:`~komplot.Plot.help_section` method, so that the help for a figure describes the features that are actually available in it: that for a figure containing an image view and a line plot describes the colormap range adjustment of the former and the zoom of both, annotating the former with the plots to which it applies, while that for a figure containing only a surface plot, which supports neither, describes only the features of the figure itself. Since keyboard shortcuts are not functional in a Jupyter notebook, as noted above, the help may also be displayed by a call to :func:`~komplot.show_help`
 
 .. code-block:: python
 
     iv = kplt.imview(img, show_cbar=True)
     kplt.show_help(iv.figure)
 
-The display itself is provided by the `mpl-help <https://github.com/bwohlberg/mpl-help>`__ package, which is an optional dependency (see :doc:`install`). The help for a figure is assembled whether or not it is installed, each plot class describing its own features via its :code:`help_section` method, but it can only be displayed when it is: without it, :func:`~komplot.show_help` raises a :exc:`RuntimeError`, and the :code:`?` key emits a warning.
+The display itself is provided by the `mpl-help <https://github.com/bwohlberg/mpl-help>`__ package, which is an optional dependency (see :doc:`install`). The help for a figure is assembled whether or not it is installed, but can only be displayed when it is: without it, :func:`~komplot.show_help` raises a :exc:`RuntimeError`, and the :code:`?` key emits a warning.
 Figure Layout
 =============
 
