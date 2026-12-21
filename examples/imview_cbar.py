@@ -48,12 +48,15 @@ When a set of images is displayed with the same colormap range, a single colorba
 """
 
 norm = kplt.colors.Normalize(vmin=0, vmax=255)
+chan_cmaps = ("Reds", "Greens", "Blues")
 fig, ax = kplt.subplots(
     nrows=1, ncols=3, cbar="shared", figsize=(18, 6), gridspec_kw={"wspace": 0.1}
 )
 fig.suptitle("Colour Image Channels", fontsize=14)
 ivs = [
-    kplt.imview(imc[..., n], norm=norm, title=f"Channel {n}", ax=ax[n])
+    kplt.imview(
+        imc[..., n], norm=norm, cmap=chan_cmaps[n], title=f"Channel {n}", ax=ax[n]
+    )
     for n in range(3)
 ]
 kplt.share_cmap(ivs)
@@ -66,6 +69,7 @@ Space is reserved in the same way for a grid of plots. A colorbar shared by ever
 
 chan = (imc[..., 0], imc[..., 1], imc[..., 2], imc.mean(axis=-1))
 titles = ("Channel 0", "Channel 1", "Channel 2", "Channel Mean")
+cmaps = chan_cmaps + ("viridis",)
 
 fig, ax = kplt.subplots(
     nrows=2,
@@ -78,8 +82,8 @@ fig, ax = kplt.subplots(
 )
 fig.suptitle("Shared Colorbar at the Right", fontsize=14)
 ivs = [
-    kplt.imview(data, norm=norm, title=title, ax=axs)
-    for data, title, axs in zip(chan, titles, ax.ravel())
+    kplt.imview(data, norm=norm, cmap=cmap, title=title, ax=axs)
+    for data, title, cmap, axs in zip(chan, titles, cmaps, ax.ravel())
 ]
 kplt.share_cmap(ivs)
 fig.show()
@@ -101,8 +105,8 @@ fig, ax = kplt.subplots(
 )
 fig.suptitle("Shared Colorbar at the Bottom", fontsize=14)
 ivs = [
-    kplt.imview(data, norm=norm, title=title, ax=axs)
-    for data, title, axs in zip(chan, titles, ax.ravel())
+    kplt.imview(data, norm=norm, cmap=cmap, title=title, ax=axs)
+    for data, title, cmap, axs in zip(chan, titles, cmaps, ax.ravel())
 ]
 kplt.share_cmap(ivs)
 fig.show()
@@ -118,6 +122,7 @@ row_data = (crop[..., 0], crop[..., 1], density[..., 0], density[..., 1])
 row_titles = ("Channel 0", "Channel 1", "Channel 0 Density", "Channel 1 Density")
 density_norm = kplt.colors.Normalize(vmin=0, vmax=np.quantile(density, 0.99))
 row_norms = (norm, norm, density_norm, density_norm)
+row_cmaps = ("Reds", "Greens", "Reds", "Greens")
 
 fig, ax = kplt.subplots(
     nrows=2,
@@ -130,8 +135,10 @@ fig, ax = kplt.subplots(
 )
 fig.suptitle("Shared Colorbar for Each Row", fontsize=14)
 ivs = [
-    kplt.imview(data, norm=data_norm, title=title, ax=axs)
-    for data, title, data_norm, axs in zip(row_data, row_titles, row_norms, ax.ravel())
+    kplt.imview(data, norm=data_norm, cmap=cmap, title=title, ax=axs)
+    for data, title, data_norm, cmap, axs in zip(
+        row_data, row_titles, row_norms, row_cmaps, ax.ravel()
+    )
 ]
 kplt.share_cmap(ivs[:2])
 kplt.share_cmap(ivs[2:])
