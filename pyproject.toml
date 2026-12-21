@@ -6,7 +6,6 @@ requires = [
     "wheel",
     "setuptools-git-versioning>=2.0,<3",
     "matplotlib",
-    "mpl-help",
 ]
 build-backend = "setuptools.build_meta:__legacy__"
 
@@ -30,7 +29,6 @@ classifiers = [
 requires-python = ">=3.11"
 dependencies = [
     "matplotlib",
-    "mpl-help>=0.1.1",
     "numpy",
 ]
 
@@ -39,11 +37,15 @@ enabled = true
 version_callback = "komplot:_package_version"
 
 [project.optional-dependencies]
+# The help display for the interactive features of a figure is only
+# available when the optional mpl-help dependency is installed
+help = ["mpl-help>=0.1.1"]
 examples = ["imageio", "ipympl"]
-tests = ["pytest"]
+tests = ["pytest", "mpl-help>=0.1.1"]
 docs = [
      "imageio",
      "ipympl",
+     "mpl-help>=0.1.1",
      "sphinx",
      "furo",
      "sphinxcontrib-napoleon",
