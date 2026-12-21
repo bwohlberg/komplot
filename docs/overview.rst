@@ -142,6 +142,10 @@ It also provides interactive adjustment/navigation support in addition to the st
 | Slice **slider bar**   | Increase or decrease slice     | A :func:`~komplot.volview` |
 |			 | index.                         | plot of a 3D volume.       |
 +------------------------+--------------------------------+----------------------------+
+| **Mouse motion**       | Display the image coordinates  | An :func:`~komplot.imview` |
+| in main figure         | and pixel value at the cursor  | or :func:`~komplot.volview`|
+|                        | location in the toolbar.       | plot.                      |
++------------------------+--------------------------------+----------------------------+
 
 
 Note that none of the keyboard shortcuts (including detection of the shift key while the mouse wheel is scrolled) are functional within Jupyter notebooks with the `ipympl <https://matplotlib.org/ipympl/>`__ matplotlib backend.
@@ -196,6 +200,40 @@ Each of the plotting functions returns a plot object that provides access to the
 
 and the colormap range of a plot with a colorbar may be adjusted via the
 :meth:`~komplot.ColorbarMixin.shift_cmap_vmin` and :meth:`~komplot.ColorbarMixin.shift_cmap_vmax` methods. Each shift, whether by mouse wheel scroll in the colorbar or by a call to one of those methods, is a fraction :attr:`~komplot.ColorbarMixin.cmap_delta` of the *current* colormap range, so that the number of shifts required to traverse a range is independent of its size, and is bounded by :attr:`~komplot.ColorbarMixin.vmin_bound` and :attr:`~komplot.ColorbarMixin.vmax_bound`, which default to the range of the displayed data. An initial colormap range narrower than the data, such as that specified by the :code:`vmin_quantile` parameter of :func:`~komplot.imview`, may therefore be widened to include all of the data, and either bound may be changed by assignment if some other limit is wanted. Narrowing of the range is limited to :attr:`~komplot.ColorbarMixin.cmap_span_min`, since a colormap range of zero is not reliably representable. The plot object corresponding to an axes may be retrieved via :func:`~komplot.plot_for_axes`, and all the plot objects of a figure via :func:`~komplot.plots`.
+
+
+Plot classes
+^^^^^^^^^^^^
+
+Each plot type is a single class, composed from :class:`~komplot.Plot`, which provides the components and state common to every plot, together with a feature mixin class for each of the interactive features that it supports
+
++----------------------------------+--------------------------------------------------------+
+| Plot class                       | Feature mixins                                         |
++==================================+========================================================+
+| :class:`~komplot.LinePlot`       | :class:`~komplot.ClickMixin`,                          |
+|                                  | :class:`~komplot.ZoomMixin`                            |
++----------------------------------+--------------------------------------------------------+
+| :class:`~komplot.ContourPlot`    | :class:`~komplot.ClickMixin`,                          |
+|                                  | :class:`~komplot.ColorbarMixin`,                       |
+|                                  | :class:`~komplot.ZoomMixin`                            |
++----------------------------------+--------------------------------------------------------+
+| :class:`~komplot.SurfacePlot`    | none                                                   |
++----------------------------------+--------------------------------------------------------+
+| :class:`~komplot.ImageView`      | :class:`~komplot.ImageMixin`,                          |
+|                                  | :class:`~komplot.ClickMixin`,                          |
+|                                  | :class:`~komplot.ColorbarMixin`,                       |
+|                                  | :class:`~komplot.ZoomMixin`                            |
++----------------------------------+--------------------------------------------------------+
+| :class:`~komplot.VolumeView`     | :class:`~komplot.SliceMixin`,                          |
+|                                  | :class:`~komplot.ImageMixin`,                          |
+|                                  | :class:`~komplot.ClickMixin`,                          |
+|                                  | :class:`~komplot.ColorbarMixin`,                       |
+|                                  | :class:`~komplot.ZoomMixin`                            |
++----------------------------------+--------------------------------------------------------+
+
+Each mixin provides one feature, together with the state and the event handling that it requires: :class:`~komplot.ZoomMixin` the zoom by mouse wheel scroll, :class:`~komplot.ColorbarMixin` the colormap range and its adjustment by scroll in the colorbar, :class:`~komplot.ImageMixin` the display of an image, including the image coordinates and pixel value reported in the toolbar as the cursor moves over it, :class:`~komplot.SliceMixin` the selection of the displayed slice of a volume, and :class:`~komplot.ClickMixin` the callbacks on a cursor click. A plot has only the methods and attributes of the features that it supports, so that a :func:`~komplot.surface` plot, which supports none of them, has no :meth:`~komplot.ClickMixin.connect_click` method, and only a plot with a colorbar has a :attr:`~komplot.ColorbarMixin.cmap_delta` attribute.
+
+Each of the three descriptions that a plot provides of itself is assembled from the classes of which it is composed, each contributing what it alone can describe: the help display (see `Help display`_), the status (see `Plot status`_), and the location passed to a click callback (see `Click callbacks`_). A plot type composed from these classes by a user is therefore described by all three without any further provision for it, each feature that it declares contributing in the same way as it does to the plot types of the package itself.
 
 
 Plot status
@@ -271,7 +309,7 @@ The colormap range and the volume slice index may be shared between any number o
     kplt.share_slice([iv0, iv1])
     kplt.share_cmap([iv0, iv1])
 
-Each call to :func:`~komplot.share_slice` or :func:`~komplot.share_cmap` defines a complete share group, which is returned by the call: a plot that belonged to another group for the same property leaves it, and a group left with fewer than two members is dissolved. Plots may be removed from their groups via :func:`~komplot.unshare_slice` and :func:`~komplot.unshare_cmap`, which accept either plots or a share group. Since the colormap range is shared as a relative shift, plots in a colormap share group are not required to have the same colormap range, but all plots in a slice share group are required to have the same number of slices.
+Each call to :func:`~komplot.share_slice` or :func:`~komplot.share_cmap` defines a complete share group, returned by the call as a :class:`~komplot.ShareGroup`, which is also the value reported for the property by the :meth:`~komplot.Plot.status` of each of its members: a plot that belonged to another group for the same property leaves it, and a group left with fewer than two members is dissolved. Plots may be removed from their groups via :func:`~komplot.unshare_slice` and :func:`~komplot.unshare_cmap`, which accept either plots or a share group. Since the colormap range is shared as a relative shift, plots in a colormap share group are not required to have the same colormap range, but all plots in a slice share group are required to have the same number of slices.
 
 
 .. This section documents the API deprecated in version 0.0.5, and is to be
