@@ -5,6 +5,7 @@ include LICENSE
 include pyproject.toml
 
 recursive-include komplot *.py
+include komplot/py.typed
 recursive-include examples *.py *.ipynb
 recursive-include test *.py
 recursive-include docs Makefile *.py *.rst *.css *.svg *.ipynb

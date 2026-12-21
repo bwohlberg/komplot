@@ -59,6 +59,11 @@ docs = [
 [tool.setuptools]
 packages = ["komplot"]
 
+# The marker declaring the package to be typed, so that the annotations of its
+# public API are used by a type checker run on code that imports it
+[tool.setuptools.package-data]
+komplot = ["py.typed"]
+
 [project.urls]
 homepage = "https://komplot.readthedocs.io"
 source = "https://github.com/bwohlberg/komplot"
