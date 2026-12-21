@@ -17,24 +17,16 @@ the implementation of the feature itself, and a figure containing, for
 example, a line plot and a volume view offers the help for each of them
 in a single display.
 
-The display itself is provided by the :mod:`mpl_help` package, which is
-an optional dependency. The help for a figure is assembled whether or
-not it is installed, each contributing class describing its features via
-the :class:`HelpSection` and :class:`KeyBinding` classes defined here,
-but it can only be displayed when it is: see
-:func:`help_display_available`.
+The display itself is provided by the :mod:`mpl_help` package.
 """
 
-import importlib.util
 import re
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Type
+from typing import TYPE_CHECKING, Dict, List, Sequence, Type
 
 from matplotlib.figure import Figure
+from mpl_help import HelpManager, HelpSection, KeyBinding
 
 if TYPE_CHECKING:
-    import mpl_help
-
     from ._state import Plot
 
 #: Key that displays or hides the help for a figure
@@ -51,58 +43,6 @@ FIGURE_HELP_NOTE = (
     "The standard matplotlib shortcuts also apply, including s to save the "
     "figure and f1 for the matplotlib help."
 )
-
-#: Message reported when the package providing the display is not installed
-HELP_UNAVAILABLE = (
-    "The help display requires the mpl-help package, which is an optional "
-    "dependency of komplot and is not installed. It may be installed via "
-    'either "pip install mpl-help" or "pip install komplot[help]".'
-)
-
-
-@dataclass
-class KeyBinding:
-    """A control of an interactive feature and a description of its effect.
-
-    Attributes:
-        key: Name of the key, or of another control such as a mouse
-          wheel scroll, that invokes the feature.
-        description: Description of the effect of the control.
-    """
-
-    key: str
-    description: str
-
-
-@dataclass
-class HelpSection:
-    """A titled group of key bindings, with an optional explanatory note.
-
-    Attributes:
-        title: Heading of the section.
-        bindings: Controls described by the section.
-        note: Text displayed after the bindings, or ``None`` if there is
-          none.
-        accent: Name of the accent colour of the section, e.g. "blue",
-          or ``None`` for the default.
-    """
-
-    title: str
-    bindings: List[KeyBinding] = field(default_factory=list)
-    note: Optional[str] = None
-    accent: Optional[str] = None
-
-
-def help_display_available() -> bool:
-    """Determine whether the help display is available.
-
-    The display is provided by the :mod:`mpl_help` package, which is an
-    optional dependency of komplot.
-
-    Returns:
-        ``True`` if :mod:`mpl_help` is installed, ``False`` otherwise.
-    """
-    return importlib.util.find_spec("mpl_help") is not None
 
 
 def figure_help_section() -> HelpSection:
@@ -215,30 +155,7 @@ def plot_help_sections(plots: Sequence["Plot"]) -> List[HelpSection]:
     return list(sections.values())
 
 
-def display_section(section: HelpSection) -> "mpl_help.HelpSection":
-    """Convert a help section to the form required for its display.
-
-    Args:
-        section: Section to be converted.
-
-    Returns:
-        The corresponding :mod:`mpl_help` section.
-    """
-    from mpl_help import HelpSection as DisplaySection
-    from mpl_help import KeyBinding as DisplayBinding
-
-    return DisplaySection(
-        title=section.title,
-        bindings=[
-            DisplayBinding(binding.key, binding.description)
-            for binding in section.bindings
-        ],
-        note=section.note,
-        accent=section.accent,
-    )
-
-
-def attach_help(figure: Figure, plots: Sequence["Plot"]) -> "mpl_help.HelpManager":
+def attach_help(figure: Figure, plots: Sequence["Plot"]) -> HelpManager:
     """Attach a help display to a figure.
 
     The help display is opened and closed by the :data:`HELP_KEY` key,
@@ -251,23 +168,14 @@ def attach_help(figure: Figure, plots: Sequence["Plot"]) -> "mpl_help.HelpManage
 
     Returns:
         The attached help manager.
-
-    Raises:
-        RuntimeError: If the optional :mod:`mpl_help` dependency, which
-           provides the display, is not installed.
     """
-    if not help_display_available():
-        raise RuntimeError(HELP_UNAVAILABLE)
-
-    from mpl_help import HelpManager
-
     manager = HelpManager(
         figure,
         title=HELP_TITLE,
         trigger_key=HELP_KEY,
         theme=HELP_THEME,
     )
-    manager.add_section(display_section(figure_help_section()))
+    manager.add_section(figure_help_section())
     for section in plot_help_sections(plots):
-        manager.add_section(display_section(section))
+        manager.add_section(section)
     return manager.attach()

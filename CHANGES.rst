@@ -35,9 +35,7 @@ Version 0.0.5   (xxxx-xx-xx)
   each of which describes the features that it provides via a new help_section
   method, so that the help for a figure describes the features that are
   available in it. The display is provided by the mpl-help package, which is a
-  new optional dependency, installable via the new "help" extra: the help is
-  assembled whether or not it is installed, but can only be displayed when it
-  is.
+  new dependency.
 • Add method status to the plot classes, reporting the state of the
   interactive features of a plot as a dict. As for the help, the status is
   assembled from the classes of which the plot is composed, so that it
