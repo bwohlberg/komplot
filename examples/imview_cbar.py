@@ -1,3 +1,4 @@
+import numpy as np
 from imageio.v3 import imread
 
 import komplot as kplt
@@ -104,6 +105,36 @@ ivs = [
     for data, title, axs in zip(chan, titles, ax.ravel())
 ]
 kplt.share_cmap(ivs)
+fig.show()
+
+
+"""
+A colorbar may also be shared by each row or by each column of a grid of plots, rather than by all of them, space for one per row being reserved by `cbar="row"` and one per column by `cbar="col"`. This is necessary when the images of one row are not on the same scale as those of another, as they are not here: the first row displays two channels as recorded, and the second their optical densities, so that no single colorbar could represent both. The images are also cropped to a non-square shape, which a reserved colorbar accommodates by matching the extent of the plots that it represents rather than that of their gridspec cells, which are larger wherever the fixed aspect ratio of an image leaves space within them.
+"""
+
+crop = imc[64:448]
+density = -np.log10(np.clip(crop, 1, 255) / 255.0)
+row_data = (crop[..., 0], crop[..., 1], density[..., 0], density[..., 1])
+row_titles = ("Channel 0", "Channel 1", "Channel 0 Density", "Channel 1 Density")
+density_norm = kplt.colors.Normalize(vmin=0, vmax=np.quantile(density, 0.99))
+row_norms = (norm, norm, density_norm, density_norm)
+
+fig, ax = kplt.subplots(
+    nrows=2,
+    ncols=2,
+    cbar="row",
+    sharex=True,
+    sharey=True,
+    figsize=(10, 9),
+    gridspec_kw={"wspace": 0.1, "hspace": 0.15},
+)
+fig.suptitle("Shared Colorbar for Each Row", fontsize=14)
+ivs = [
+    kplt.imview(data, norm=data_norm, title=title, ax=axs)
+    for data, title, data_norm, axs in zip(row_data, row_titles, row_norms, ax.ravel())
+]
+kplt.share_cmap(ivs[:2])
+kplt.share_cmap(ivs[2:])
 fig.show()
 
 

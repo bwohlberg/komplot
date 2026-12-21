@@ -43,4 +43,21 @@ kplt.plot(x[::5], y1[::5], lw=0, ms=8.0, marker="o", ax=ax)
 fig.show()
 
 
+"""
+Either axis of a plot may be set to log scale by the `xlog` and `ylog` parameters. Passing ``True`` selects a log scale with the default properties, while properties such as the base may be specified by passing a dict of keyword arguments for :meth:`matplotlib.axes.Axes.set_xscale` or :meth:`matplotlib.axes.Axes.set_yscale` instead, so that the two axes may have distinct properties.
+"""
+xl = np.logspace(0, 3, 101)
+kplt.plot_(
+    xl,
+    np.stack((xl, xl**1.5, xl**2)).T,
+    xlog=True,
+    ylog={"base": 2},
+    xlabel="x",
+    ylabel="y",
+    title="Log Scale Plot Example",
+    legend=("$x$", "$x^{(3/2)}$", "$x^2$"),
+    legend_loc="upper left",
+)
+
+
 input()
