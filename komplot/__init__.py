@@ -59,7 +59,7 @@ from ._ipython import (
 )
 from ._version import local_version_label
 
-_public_version = "0.0.5"
+_public_version = "0.0.6rc1"
 
 
 def _package_version():
