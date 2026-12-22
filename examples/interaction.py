@@ -29,7 +29,7 @@ iv.connect_click(report_click)
 
 
 """
-The state of the interactive features of a plot is reported as a dict by its `status` method. The status is assembled from the classes of which the plot is composed, so that it describes the features that are actually available in that plot: the volume views below report the bounds of the zoom window together with the reference limits to which zoom out is constrained, the colormap range and the bounds within which it may be adjusted, and the index of the displayed slice together with the number of slices. Each shared property also reports the share group to which the plot belongs, which is ``None`` for a plot that does not share that property.
+The state of the interactive features of a plot is reported as a dict by its :meth:`~komplot.Plot.status` method. The status is assembled from the classes of which the plot is composed, so that it describes the features that are actually available in that plot: the volume views below report the bounds of the zoom window together with the reference limits to which zoom out is constrained, the colormap range and the bounds within which it may be adjusted, and the index of the displayed slice together with the number of slices. Each shared property also reports the share group to which the plot belongs, which is ``None`` for a plot that does not share that property.
 """
 
 fig, ax = kplt.subplots(
@@ -48,7 +48,7 @@ for name, value in vv0.status().items():
 
 
 """
-The plots of a figure are returned by `plots`, in the order in which they were created, and the plot that owns an axes by `plot_for_axes`, so that a plot may be reached from the figure or the axes in which it was created rather than from the value returned by the plotting function. A click callback is removed by passing the identifier returned by its registration to `disconnect_click`.
+The plots of a figure are returned by :func:`komplot.plots`, in the order in which they were created, and the plot that owns an axes by :func:`komplot.plot_for_axes`, so that a plot may be reached from the figure or the axes in which it was created rather than from the value returned by the plotting function. A click callback is removed by passing the identifier returned by its registration to :meth:`~komplot.ClickMixin.disconnect_click`.
 """
 
 fig, ax = kplt.subplots(nrows=1, ncols=2, cbar=[True, False], figsize=(12, 5))

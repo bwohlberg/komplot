@@ -12,7 +12,7 @@ y3 = x**2
 
 
 """
-Plot the three functions on the same axes. Note that the function kplt.plot_ discards its return value, while kplt.plot does not. Both are used here as a test that both versions function correctly.
+Plot the three functions on the same axes. Note that the function :func:`komplot.plot_` discards its return value, while :func:`komplot.plot` does not. Both are used here as a test that both versions function correctly.
 """
 kplt.plot_(
     x,
@@ -26,7 +26,7 @@ kplt.plot_(
 
 
 """
-We can also create a plot and then add to it. In this case we need to create the figure object separately and pass it as argument to the :func:`komplot.plot` function so that it doesn't automatically call `fig.show` after the first plot call.
+We can also create a plot and then add to it. In this case we need to create the figure object separately and pass it as argument to the :func:`komplot.plot` function so that it doesn't automatically call :meth:`fig.show() <matplotlib.figure.Figure.show>` after the first plot call.
 """
 fig, ax = kplt.subplots()
 kplt.plot(
