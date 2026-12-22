@@ -1,7 +1,7 @@
 [![Python \>= 3.11](https://img.shields.io/badge/python-3.11+-green.svg)](https://www.python.org/)
 [![Package License](https://img.shields.io/github/license/bwohlberg/komplot.svg)](https://github.com/bwohlberg/komplot/blob/main/LICENSE)
 [![Code style](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
-[![Documentation Status](https://readthedocs.org/projects/komplot/badge/?version=latest)](http://komplot.readthedocs.io/en/latest/?badge=latest)
+[![Documentation Status](https://readthedocs.org/projects/komplot/badge/?version=latest)](https://komplot.readthedocs.io/en/latest/?badge=latest)
 [![PyPI package version](https://badge.fury.io/py/komplot.svg)](https://badge.fury.io/py/komplot)
 [![PyPI download statistics](https://static.pepy.tech/personalized-badge/komplot?period=total&left_color=grey&right_color=brightgreen&left_text=downloads)](https://pepy.tech/project/komplot)
 [![Conda Forge Release](https://img.shields.io/conda/vn/conda-forge/komplot.svg)](https://anaconda.org/conda-forge/komplot)
@@ -16,7 +16,7 @@ KomPlot provides a convenience layer around selected [matplotlib](https://matplo
 
 ## Installation
 
-The [online documentation](https://komplot.rtfd.io) includes [installation instructions](https://komplot.rtfd.io/en/latest/install.html).
+The [online documentation](https://komplot.rtfd.io) includes [installation instructions](https://komplot.rtfd.io/en/stable/install.html).
 
 
 ## Usage Examples
