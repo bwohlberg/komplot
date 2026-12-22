@@ -3,7 +3,7 @@ KomPlot Release Notes
 =====================
 
 
-Version 0.0.5   (xxxx-xx-xx)
+Version 0.0.5   (2026-12-21)
 ----------------------------
 
 • Add test suite.
