@@ -22,7 +22,7 @@ kplt.surface(
     xlabel="x",
     ylabel="y",
     zlabel="z",
-    title="Surface Plot Example",
+    title="Surface Plot",
     levels=5,
     figsize=(7, 6),
 )
@@ -31,9 +31,7 @@ kplt.surface(
 """
 Plot a contour plot of the same surface.
 """
-kplt.contour(
-    z, x, y, xlabel="x", ylabel="y", title="Contour Plot Example", figsize=(6, 5)
-)
+kplt.contour(z, x, y, xlabel="x", ylabel="y", title="Contour Plot", figsize=(6, 5))
 
 
 """

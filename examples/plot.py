@@ -19,7 +19,7 @@ kplt.plot_(
     np.stack((y1, y2, y3)).T,
     xlabel="x",
     ylabel="y",
-    title="Plot Example",
+    title="Three Functions of x",
     legend=("$|x|$", "$|x|^{(3/2)}$", "$x^2$"),
     legend_loc="upper center",
 )
@@ -54,7 +54,7 @@ kplt.plot_(
     ylog={"base": 2},
     xlabel="x",
     ylabel="y",
-    title="Log Scale Plot Example",
+    title="Log Scale Plot",
     legend=("$x$", "$x^{(3/2)}$", "$x^2$"),
     legend_loc="upper left",
 )
