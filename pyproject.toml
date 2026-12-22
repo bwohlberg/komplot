@@ -22,7 +22,7 @@ authors = [
     { name = "Brendt Wohlberg", email = "brendt@ieee.org" }
 ]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 3 - Alpha",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -51,7 +51,6 @@ examples = ["imageio", "ipympl"]
 tests = ["pytest", "mpl-help>=0.1.1"]
 docs = [
      "imageio",
-     "ipympl",
      "mpl-help>=0.1.1",
      "sphinx",
      "furo",
