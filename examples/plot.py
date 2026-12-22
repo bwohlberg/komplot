@@ -34,7 +34,7 @@ kplt.plot(
     np.stack((y1, y2, y3)).T,
     xlabel="x",
     ylabel="y",
-    title="Plot Example",
+    title="Adding to an Existing Plot",
     legend=("$|x|$", "$|x|^{(3/2)}$", "$x^2$"),
     legend_loc="upper center",
     ax=ax,

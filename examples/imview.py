@@ -12,7 +12,7 @@ imc = imread("imageio:immunohistochemistry.png")
 """
 Display a colour image. The plot object that is returned provides access to the components of the plot and to the state of its interactive features.
 """
-iv = imview(imc)
+iv = imview(imc, title="Colour Image")
 
 
 """

@@ -15,7 +15,7 @@ chan_cmaps = ("Reds_r", "Greens_r", "Blues_r")
 fig, ax = kplt.subplots(
     nrows=1, ncols=3, cbar="shared", figsize=(18, 6), gridspec_kw={"wspace": 0.1}
 )
-fig.suptitle("Colour Image Channels", fontsize=14)
+fig.suptitle("Colorbar Shared by Three Images", fontsize=14)
 ivs = [
     kplt.imview(
         imc[..., n], norm=norm, cmap=chan_cmaps[n], title=f"Channel {n}", ax=ax[n]

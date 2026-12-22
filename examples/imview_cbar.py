@@ -11,7 +11,7 @@ We can view both images as subplots within the same figure, but a colorbar attac
 """
 
 fig, ax = kplt.subplots(nrows=1, ncols=2, figsize=(16, 8), gridspec_kw={"wspace": 0.1})
-fig.suptitle("Figure Title", fontsize=14)
+fig.suptitle("Colorbar Attached to the Axes", fontsize=14)
 kplt.imview(imc, title="Colour Image", ax=ax[0])
 kplt.imview(
     img,
@@ -36,7 +36,7 @@ fig, ax = kplt.subplots(
     figsize=(16, 8),
     gridspec_kw={"wspace": 0.1},
 )
-fig.suptitle("Figure Title", fontsize=14)
+fig.suptitle("Colorbar in Reserved Space", fontsize=14)
 kplt.imview(imc, title="Colour Image", ax=ax[0])
 kplt.imview(img, cmap=kplt.cm.coolwarm, title="Monochrome Image", ax=ax[1])
 fig.show()

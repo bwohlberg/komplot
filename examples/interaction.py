@@ -24,7 +24,7 @@ def report_click(loc):
     print(f"x: {loc.x:7.2f}  y: {loc.y:7.2f}  img[{row}, {col}]: {img[row, col]}")
 
 
-iv = kplt.imview(img, cmap="viridis", title="Click within the image", show_cbar=True)
+iv = kplt.imview(img, cmap="viridis", title="Click Within the Image", show_cbar=True)
 iv.connect_click(report_click)
 
 
@@ -36,8 +36,8 @@ fig, ax = kplt.subplots(
     nrows=1, ncols=2, cbar=True, slider=True, sharex=True, sharey=True, figsize=(10, 8)
 )
 fig.suptitle("Shared Volume Views", fontsize=14)
-vv0 = kplt.volview(vol, slice_axis=2, title="Axis 0-1 slices", ax=ax[0])
-vv1 = kplt.volview(vol, slice_axis=1, title="Axis 0-2 slices", ax=ax[1])
+vv0 = kplt.volview(vol, slice_axis=2, title="Axis 0-1 Slices", ax=ax[0])
+vv1 = kplt.volview(vol, slice_axis=1, title="Axis 0-2 Slices", ax=ax[1])
 kplt.share_slice([vv0, vv1])
 kplt.share_cmap([vv0, vv1])
 vv0.slice_index = 100
@@ -53,7 +53,7 @@ The plots of a figure are returned by `plots`, in the order in which they were c
 
 fig, ax = kplt.subplots(nrows=1, ncols=2, cbar=[True, False], figsize=(12, 5))
 fig.suptitle("An Image View and a Line Plot", fontsize=14)
-kplt.imview(img, cmap="viridis", title="Image", ax=ax[0])
+kplt.imview(img, cmap="viridis", title="Image View", ax=ax[0])
 kplt.plot(
     np.arange(img.shape[1]),
     img[img.shape[0] // 2],
