@@ -8,8 +8,7 @@
 
 import os
 import sys
-
-import toml
+import tomllib
 
 confpath = os.path.dirname(__file__)
 rootpath = os.path.realpath(os.path.join(confpath, ".."))
@@ -19,7 +18,8 @@ os.environ["PYTHONPATH"] = rootpath  # so that nbsphinx can find komplot module
 from komplot import _package_version
 
 pprjpath = os.path.join(rootpath, "pyproject.toml")
-pptml = toml.load(pprjpath)
+with open(pprjpath, "rb") as pprjfile:
+    pptml = tomllib.load(pprjfile)
 
 project = pptml["project"]["name"]
 author = pptml["project"]["authors"][0]["name"]
@@ -41,7 +41,6 @@ extensions = [
     "sphinx.ext.autosummary",
     "sphinx.ext.intersphinx",
     "sphinx.ext.viewcode",
-    "sphinx.ext.inheritance_diagram",
     "matplotlib.sphinxext.plot_directive",
     "nbsphinx",
 ]

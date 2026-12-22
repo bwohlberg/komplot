@@ -11,7 +11,7 @@
 
 # KomPlot
 
-KomPlot provides a convenience layer around selected [matplotlib](https://matplotlib.org) plotting functions, making it possible to construct a useful plot in a single function call, which is particularly useful for use within an interactive [ipython](https://ipython.org) or [JupyterLab](https://jupyter.org) session. KomPlot also provides a number of interactive controls, including zooming by mouse wheel scroll, colormap shifts when viewing images, and shifting between displayed slices of a volume.
+KomPlot provides a convenience layer around selected [matplotlib](https://matplotlib.org) plotting functions, making it possible to construct a useful plot in a single function call, which is particularly useful for use within an interactive [ipython](https://ipython.org) or [JupyterLab](https://jupyter.org) session. KomPlot also provides a number of interactive controls, including zooming by mouse wheel scroll, colormap shifts when viewing images, shifting between displayed slices of a volume, and a display of the controls available within a figure, with the colormap range or the displayed slice optionally shared between plots. Space for colorbars and volume slice sliders may be reserved within the layout of a figure, so that the plots themselves are not resized to accommodate them.
 
 
 ## Installation
@@ -21,7 +21,7 @@ The [online documentation](https://komplot.rtfd.io) includes [installation instr
 
 ## Usage Examples
 
-Usage examples are available in directory `examples`.
+Usage examples are available in directory `examples`. The same material is covered by a [Jupyter notebook](examples/komplot.ipynb), which may be run on [google colab](https://colab.research.google.com/github/bwohlberg/komplot/blob/main/examples/komplot.ipynb).
 
 
 ## Tests

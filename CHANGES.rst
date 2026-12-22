@@ -35,11 +35,12 @@ Version 0.0.5   (xxxx-xx-xx)
   the click as a new ``ClickLocation`` class.
 • Major restructuring of the class hierarchy: each plot type is now a single
   class, combining plot state, construction, and event handling, composed from
-  feature mixin classes (``ZoomMixin``, ``ColorbarMixin``, ``ImageMixin``,
-  ``SliceMixin``, and ``ClickMixin``).
+  a common base class ``Plot`` and feature mixin classes (``ZoomMixin``,
+  ``ColorbarMixin``, ``ImageMixin``, ``SliceMixin``, and ``ClickMixin``).
 • Add functions ``share_cmap``, ``share_slice``, ``unshare_cmap``, and
   ``unshare_slice``, supporting sharing of colormap range and volume slice
-  index between any number of plots, in the same or in different figures. They
+  index between any number of plots, in the same or in different figures, the
+  plots sharing a property forming a ``ShareGroup``. They
   replace methods ``set_cmap_share`` and ``set_slice_share`` of
   ``FigureEventManager``, which have been deprecated.
 • Add functions ``plots`` and ``plot_for_axes``, replacing method

@@ -8,4 +8,10 @@ recursive-include komplot *.py
 include komplot/py.typed
 recursive-include examples *.py *.ipynb
 recursive-include test *.py
-recursive-include docs Makefile *.py *.rst *.css *.svg *.ipynb
+recursive-include docs Makefile make.bat requirements.txt *.py *.rst *.css *.html *.png
+
+# Generated output must not be packaged: the docs directory is included by
+# pattern, so a local documentation build would otherwise be packaged with it
+prune docs/_build
+prune docs/_autosummary
+prune docs/examples

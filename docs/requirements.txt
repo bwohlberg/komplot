@@ -1,13 +1,4 @@
-sphinx
-furo
-sphinxcontrib-napoleon
-sphinx-autodoc-typehints
-toml
-nbsphinx
-ipython
-ipykernel
-matplotlib
-mpl-help
-ipympl
-numpy
-imageio
+# Requirements for building the documentation. The package itself is
+# installed, with its docs extra, so that this file cannot drift from the
+# dependencies declared in pyproject.toml
+.[docs]
