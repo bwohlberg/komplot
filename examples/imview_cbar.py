@@ -1,4 +1,3 @@
-import numpy as np
 from imageio.v3 import imread
 
 import komplot as kplt
@@ -44,100 +43,25 @@ fig.show()
 
 
 """
-When a set of images is displayed with the same colormap range, a single colorbar can represent all of them. Space for one that is shared by every plot in the figure is reserved by `cbar="shared"`, the colorbar being drawn by the first plot that is displayed. It is placed further from the images than a colorbar representing a single image, so that the distance indicates which images it represents. Since the colormap range of the plot that draws it is the one it represents, the plots are placed in a colormap share group so that an interactive adjustment of the range of any of them is applied to all.
+Space may be reserved for every plot of a figure, each of which then has a colorbar of its own. The side on which it is reserved is specified by `cbar_location`, its size by `cbar_size`, and the space between a plot and its colorbar by `cbar_pad`, the sizes being fractions of the size of a plot, so that the layout is unchanged by a resize of the figure. Since each image has a colorbar of its own, the images may be displayed with different colormaps; placing them in a colormap share group nevertheless applies an interactive adjustment of the range of either of them to both.
 """
-
-norm = kplt.colors.Normalize(vmin=0, vmax=255)
-chan_cmaps = ("Reds_r", "Greens_r", "Blues_r")
-fig, ax = kplt.subplots(
-    nrows=1, ncols=3, cbar="shared", figsize=(18, 6), gridspec_kw={"wspace": 0.1}
-)
-fig.suptitle("Colour Image Channels", fontsize=14)
-ivs = [
-    kplt.imview(
-        imc[..., n], norm=norm, cmap=chan_cmaps[n], title=f"Channel {n}", ax=ax[n]
-    )
-    for n in range(3)
-]
-kplt.share_cmap(ivs)
-fig.show()
-
-
-"""
-Space is reserved in the same way for a grid of plots. A colorbar shared by every plot of a 2x2 grid of images, placed at the right of the grid, spans all of them, from the top of the images in the first row to the bottom of those in the second.
-"""
-
-chan = (imc[..., 0], imc[..., 1], imc[..., 2], imc.mean(axis=-1))
-titles = ("Channel 0", "Channel 1", "Channel 2", "Channel Mean")
 
 fig, ax = kplt.subplots(
-    nrows=2,
+    nrows=1,
     ncols=2,
-    cbar="shared",
-    sharex=True,
-    sharey=True,
-    figsize=(9, 9),
-    gridspec_kw={"wspace": 0.1, "hspace": 0.1},
-)
-fig.suptitle("Shared Colorbar at the Right", fontsize=14)
-ivs = [
-    kplt.imview(data, norm=norm, cmap="viridis", title=title, ax=axs)
-    for data, title, axs in zip(chan, titles, ax.ravel())
-]
-kplt.share_cmap(ivs)
-fig.show()
-
-
-"""
-The side on which space is reserved is specified by `cbar_location`. A colorbar below the grid spans the full width of the images instead, from the left of those in the first column to the right of those in the second.
-"""
-
-fig, ax = kplt.subplots(
-    nrows=2,
-    ncols=2,
-    cbar="shared",
+    cbar=True,
     cbar_location="bottom",
+    cbar_size=0.04,
+    cbar_pad=0.12,
     sharex=True,
     sharey=True,
-    figsize=(9, 9),
-    gridspec_kw={"wspace": 0.1, "hspace": 0.1},
+    figsize=(14, 8),
+    gridspec_kw={"wspace": 0.1},
 )
-fig.suptitle("Shared Colorbar at the Bottom", fontsize=14)
-ivs = [
-    kplt.imview(data, norm=norm, cmap="viridis", title=title, ax=axs)
-    for data, title, axs in zip(chan, titles, ax.ravel())
-]
-kplt.share_cmap(ivs)
-fig.show()
-
-
-"""
-A colorbar may also be shared by each row or by each column of a grid of plots, rather than by all of them, space for one per row being reserved by `cbar="row"` and one per column by `cbar="col"`. This is necessary when the images of one row are not on the same scale as those of another, as they are not here: the first row displays two channels as recorded, and the second their optical densities, so that no single colorbar could represent both. The images are also cropped to a non-square shape, which a reserved colorbar accommodates by matching the extent of the plots that it represents rather than that of their gridspec cells, which are larger wherever the fixed aspect ratio of an image leaves space within them.
-"""
-
-crop = imc[64:448]
-density = -np.log10(np.clip(crop, 1, 255) / 255.0)
-row_data = (crop[..., 0], crop[..., 1], density[..., 0], density[..., 1])
-row_titles = ("Channel 0", "Channel 1", "Channel 0 Density", "Channel 1 Density")
-density_norm = kplt.colors.Normalize(vmin=0, vmax=np.quantile(density, 0.99))
-row_norms = (norm, norm, density_norm, density_norm)
-
-fig, ax = kplt.subplots(
-    nrows=2,
-    ncols=2,
-    cbar="row",
-    sharex=True,
-    sharey=True,
-    figsize=(10, 9),
-    gridspec_kw={"wspace": 0.1, "hspace": 0.15},
-)
-fig.suptitle("Shared Colorbar for Each Row", fontsize=14)
-ivs = [
-    kplt.imview(data, norm=data_norm, cmap="viridis", title=title, ax=axs)
-    for data, title, data_norm, axs in zip(row_data, row_titles, row_norms, ax.ravel())
-]
-kplt.share_cmap(ivs[:2])
-kplt.share_cmap(ivs[2:])
+fig.suptitle("A Colorbar for Each Image", fontsize=14)
+iv0 = kplt.imview(imc[..., 0], cmap="Reds_r", title="Channel 0", ax=ax[0])
+iv1 = kplt.imview(imc[..., 1], cmap="Greens_r", title="Channel 1", ax=ax[1])
+kplt.share_cmap([iv0, iv1])
 fig.show()
 
 

@@ -187,6 +187,8 @@ A shared colorbar is drawn by the first plot displayed in the axes sharing it, a
 
 Since the spacing of the tracks of the layout is specified by the gridspec itself, which matplotlib declines to adjust, a tight layout is not compatible with reserved space; a constrained layout may be used instead.
 
+Usage examples are available for `reserving space for a colorbar <https://github.com/bwohlberg/komplot/blob/main/examples/imview_cbar.py>`__ and for `colorbars shared by several plots <https://github.com/bwohlberg/komplot/blob/main/examples/imview_cbar_shared.py>`__.
+
 
 Plot Objects
 ============
@@ -255,7 +257,7 @@ which, for a volume of shape ``(128, 256, 256)`` with values spanning the unit i
      'cmap_limits': (0.0, 1.0), 'cmap_bounds': (0.0, 1.0), 'cmap_group': None,
      'slice_index': 0, 'num_slices': 128, 'slice_group': None}
 
-Each feature reports its current state together with the context required to interpret it: :class:`~komplot.ZoomMixin` reports the bounds of the zoom window, as :code:`xlim` and :code:`ylim`, together with the reference limits to which zoom out is constrained, so that a plot is zoomed if they differ; :class:`~komplot.ColorbarMixin` reports the colormap range, the bounds within which it may be adjusted, and the colormap share group of the plot, if any; and :class:`~komplot.SliceMixin` reports the index of the displayed slice, the number of slices of the volume, and the slice share group of the plot, if any. Limits are reported in the order in which the axes records them, which is inverted for the `y` axis of an image display, and as floats, whatever the numeric type with which matplotlib recorded them. A plot that provides no interactive features, such as one created by :func:`~komplot.surface`, reports an empty dict, and a plot type composed from the feature mixin classes by a user reports the status of the features that it declares, without any further provision for it.
+Each feature reports its current state together with the context required to interpret it: :class:`~komplot.ZoomMixin` reports the bounds of the zoom window, as :code:`xlim` and :code:`ylim`, together with the reference limits to which zoom out is constrained, so that a plot is zoomed if they differ; :class:`~komplot.ColorbarMixin` reports the colormap range, the bounds within which it may be adjusted, and the colormap share group of the plot, if any; and :class:`~komplot.SliceMixin` reports the index of the displayed slice, the number of slices of the volume, and the slice share group of the plot, if any. Limits are reported in the order in which the axes records them, which is inverted for the `y` axis of an image display, and as floats, whatever the numeric type with which matplotlib recorded them. A plot that provides no interactive features, such as one created by :func:`~komplot.surface`, reports an empty dict, and a plot type composed from the feature mixin classes by a user reports the status of the features that it declares, without any further provision for it. A `usage example <https://github.com/bwohlberg/komplot/blob/main/examples/interaction.py>`__ is available.
 
 
 Click callbacks
@@ -289,7 +291,7 @@ Any number of callbacks may be registered for a plot, each of which is called, i
 
     iv.disconnect_click(cid)
 
-A `usage example <https://github.com/bwohlberg/komplot/blob/main/examples/imview.py>`__, reporting the value of the image pixel at the location of each click, is available.
+A `usage example <https://github.com/bwohlberg/komplot/blob/main/examples/interaction.py>`__, reporting the value of the image pixel at the location of each click, is available.
 
 The support is provided by :class:`~komplot.ClickMixin`, which is included by every plot type other than that of a :func:`~komplot.surface` plot: the 3D axes in which a surface is drawn has no data coordinates to report, since a click in it determines a ray rather than a point on the surface, and is in any case the matplotlib gesture for rotating the view. A surface plot therefore has no :code:`connect_click` method, just as it has none of the other methods of the features that it does not support.
 
