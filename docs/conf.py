@@ -8,18 +8,18 @@
 
 import os
 import sys
-
-import toml
+import tomllib
 
 confpath = os.path.dirname(__file__)
 rootpath = os.path.realpath(os.path.join(confpath, ".."))
-sys.path.append(rootpath)  # so that this script can find komplot module
+sys.path.insert(0, rootpath)  # so that this script can find komplot module
 os.environ["PYTHONPATH"] = rootpath  # so that nbsphinx can find komplot module
 
 from komplot import _package_version
 
 pprjpath = os.path.join(rootpath, "pyproject.toml")
-pptml = toml.load(pprjpath)
+with open(pprjpath, "rb") as pprjfile:
+    pptml = tomllib.load(pprjfile)
 
 project = pptml["project"]["name"]
 author = pptml["project"]["authors"][0]["name"]
@@ -28,7 +28,7 @@ try:
 except KeyError:
     release = _package_version()
 version = project + " " + release
-copyright = "2024-2025, " + author
+copyright = "2024-2026, " + author
 
 
 # -- General configuration ---------------------------------------------------
@@ -41,7 +41,6 @@ extensions = [
     "sphinx.ext.autosummary",
     "sphinx.ext.intersphinx",
     "sphinx.ext.viewcode",
-    "sphinx.ext.inheritance_diagram",
     "matplotlib.sphinxext.plot_directive",
     "nbsphinx",
 ]
@@ -75,7 +74,7 @@ autoclass_content = "both"
 autosummary_generate = True
 
 napoleon_google_docstring = True
-napoleon_use_ivar = True
+napoleon_use_ivar = False
 napoleon_use_rtype = False
 
 nbsphinx_execute = "always"

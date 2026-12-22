@@ -11,14 +11,20 @@ vol = imread("imageio:stent.npz")
 """
 Display slice of the volume.
 """
-iv = volview(vol, slice_axis=0, cmap="Blues")
+iv = volview(vol, slice_axis=0, cmap="Blues", title="Volume Slice")
 iv.slice_index = 128
 
 
 """
 Display slice of the transposed volume with colorbar.
 """
-iv = volview(vol.transpose((1, 2, 0)), slice_axis=0, cmap="Blues", show_cbar=True)
+iv = volview(
+    vol.transpose((1, 2, 0)),
+    slice_axis=0,
+    cmap="Blues",
+    show_cbar=True,
+    title="Slice of the Transposed Volume",
+)
 iv.slice_index = 110
 
 
@@ -34,8 +40,9 @@ fig, ax = subplots(
     sharey=True,
     figsize=(10, 8),
 )
-iv0 = volview(vol, slice_axis=2, title="Axis 0-1 slices", cmap="Blues", ax=ax[0])
-iv1 = volview(vol, slice_axis=1, title="Axis 0-2 slices", cmap="Blues", ax=ax[1])
+fig.suptitle("Slices of Two Volume Axes", fontsize=14)
+iv0 = volview(vol, slice_axis=2, title="Axis 0-1 Slices", cmap="Blues", ax=ax[0])
+iv1 = volview(vol, slice_axis=1, title="Axis 0-2 Slices", cmap="Blues", ax=ax[1])
 share_slice([iv0, iv1])
 share_cmap([iv0, iv1])
 iv0.slice_index = 100

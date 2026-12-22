@@ -11,7 +11,7 @@ We can view both images as subplots within the same figure, but a colorbar attac
 """
 
 fig, ax = kplt.subplots(nrows=1, ncols=2, figsize=(16, 8), gridspec_kw={"wspace": 0.1})
-fig.suptitle("Figure Title", fontsize=14)
+fig.suptitle("Colorbar Attached to the Axes", fontsize=14)
 kplt.imview(imc, title="Colour Image", ax=ax[0])
 kplt.imview(
     img,
@@ -36,74 +36,32 @@ fig, ax = kplt.subplots(
     figsize=(16, 8),
     gridspec_kw={"wspace": 0.1},
 )
-fig.suptitle("Figure Title", fontsize=14)
+fig.suptitle("Colorbar in Reserved Space", fontsize=14)
 kplt.imview(imc, title="Colour Image", ax=ax[0])
 kplt.imview(img, cmap=kplt.cm.coolwarm, title="Monochrome Image", ax=ax[1])
 fig.show()
 
 
 """
-When a set of images is displayed with the same colormap range, a single colorbar can represent all of them. Space for one that is shared by every plot in the figure is reserved by `cbar="shared"`, the colorbar being drawn by the first plot that is displayed. It is placed further from the images than a colorbar representing a single image, so that the distance indicates which images it represents. Since the colormap range of the plot that draws it is the one it represents, the plots are placed in a colormap share group so that an interactive adjustment of the range of any of them is applied to all.
+Space may be reserved for every plot of a figure, each of which then has a colorbar of its own. The side on which it is reserved is specified by `cbar_location`, its size by `cbar_size`, and the space between a plot and its colorbar by `cbar_pad`, the sizes being fractions of the size of a plot, so that the layout is unchanged by a resize of the figure. Since each image has a colorbar of its own, the images may be displayed with different colormaps; placing them in a colormap share group nevertheless applies an interactive adjustment of the range of either of them to both.
 """
-
-norm = kplt.colors.Normalize(vmin=0, vmax=255)
-fig, ax = kplt.subplots(
-    nrows=1, ncols=3, cbar="shared", figsize=(18, 6), gridspec_kw={"wspace": 0.1}
-)
-fig.suptitle("Colour Image Channels", fontsize=14)
-ivs = [
-    kplt.imview(imc[..., n], norm=norm, title=f"Channel {n}", ax=ax[n])
-    for n in range(3)
-]
-kplt.share_cmap(ivs)
-fig.show()
-
-
-"""
-Space is reserved in the same way for a grid of plots. A colorbar shared by every plot of a 2x2 grid of images, placed at the right of the grid, spans all of them, from the top of the images in the first row to the bottom of those in the second.
-"""
-
-chan = (imc[..., 0], imc[..., 1], imc[..., 2], imc.mean(axis=-1))
-titles = ("Channel 0", "Channel 1", "Channel 2", "Channel Mean")
 
 fig, ax = kplt.subplots(
-    nrows=2,
+    nrows=1,
     ncols=2,
-    cbar="shared",
-    sharex=True,
-    sharey=True,
-    figsize=(9, 9),
-    gridspec_kw={"wspace": 0.1, "hspace": 0.1},
-)
-fig.suptitle("Shared Colorbar at the Right", fontsize=14)
-ivs = [
-    kplt.imview(data, norm=norm, title=title, ax=axs)
-    for data, title, axs in zip(chan, titles, ax.ravel())
-]
-kplt.share_cmap(ivs)
-fig.show()
-
-
-"""
-The side on which space is reserved is specified by `cbar_location`. A colorbar below the grid spans the full width of the images instead, from the left of those in the first column to the right of those in the second.
-"""
-
-fig, ax = kplt.subplots(
-    nrows=2,
-    ncols=2,
-    cbar="shared",
+    cbar=True,
     cbar_location="bottom",
+    cbar_size=0.04,
+    cbar_pad=0.12,
     sharex=True,
     sharey=True,
-    figsize=(9, 9),
-    gridspec_kw={"wspace": 0.1, "hspace": 0.1},
+    figsize=(14, 8),
+    gridspec_kw={"wspace": 0.1},
 )
-fig.suptitle("Shared Colorbar at the Bottom", fontsize=14)
-ivs = [
-    kplt.imview(data, norm=norm, title=title, ax=axs)
-    for data, title, axs in zip(chan, titles, ax.ravel())
-]
-kplt.share_cmap(ivs)
+fig.suptitle("A Colorbar for Each Image", fontsize=14)
+iv0 = kplt.imview(imc[..., 0], cmap="Reds_r", title="Channel 0", ax=ax[0])
+iv1 = kplt.imview(imc[..., 1], cmap="Greens_r", title="Channel 1", ax=ax[1])
+kplt.share_cmap([iv0, iv1])
 fig.show()
 
 

@@ -1,6 +1,6 @@
 from imageio.v3 import imread
 
-from komplot import imview, share_cmap, subplots
+from komplot import imview
 
 """
 Load examples images.
@@ -10,39 +10,27 @@ imc = imread("imageio:immunohistochemistry.png")
 
 
 """
-Plot an image and return an image state object.
+Display a colour image. The plot object that is returned provides access to the components of the plot and to the state of its interactive features.
 """
-iv = imview(imc)
+iv = imview(imc, title="Colour Image")
 
 
 """
-Plot two images as subplots of the same figure.
+Display a monochrome image with a specified colormap and a colorbar. The colorbar is attached to the axes of the plot, taking the space for it from the image itself, which is why an image with a colorbar is smaller than one without. Space may instead be reserved for it within the layout of the figure, as the colorbar examples show.
 """
-fig, ax = subplots(
-    nrows=1, ncols=2, cbar=True, sharex=True, sharey=True, figsize=(18, 8)
+iv = imview(img, cmap="viridis", show_cbar=True, title="Monochrome Image")
+
+
+"""
+The colormap range is the range of the displayed data by default. A narrower one may be specified by `vmin_quantile`, which sets the limits to that quantile of the data and to its complement, so that extreme values do not compress the range into which the rest of the data is mapped. It is only the initial range: since the interactive adjustment of the colormap range is bounded by the range of the data rather than by the initial range, a range narrowed in this way may be widened again to include all of the data.
+"""
+iv = imview(
+    img,
+    cmap="viridis",
+    vmin_quantile=1e-2,
+    show_cbar=True,
+    title="Colormap Range from Quantiles",
 )
-iv0 = imview(img, cmap="Greys", ax=ax[0])
-iv1 = imview(img, cmap="Blues", ax=ax[1])
-share_cmap([iv0, iv1])
-fig.show()
-
-
-"""
-Register a callback that is called on a cursor click within a plot, printing the coordinates of the click and the value of the pixel at that location. Only clicks over the displayed image are reported, and not those while a navigation mode of the figure toolbar is active, i.e. while pan or zoom is selected.
-"""
-
-
-def report_click(loc):
-    # Index of the pixel containing the click. It is clipped since a click
-    # on the outer edge of a boundary pixel rounds to an index just beyond
-    # the end of the corresponding axis.
-    row = min(int(loc.y + 0.5), img.shape[0] - 1)
-    col = min(int(loc.x + 0.5), img.shape[1] - 1)
-    print(f"x: {loc.x:7.2f}  y: {loc.y:7.2f}  img[{row}, {col}]: {img[row, col]}")
-
-
-iv = imview(img, title="Click within the image", show_cbar=True)
-iv.connect_click(report_click)
 
 
 input()

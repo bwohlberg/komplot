@@ -35,3 +35,28 @@ jobs:
       - name: Run tests
         run: |
           pytest
+
+  test-without-mpl-help:
+    name: Run test suite without mpl-help
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - name: Install Python 3
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      # The "tests" extra includes mpl-help, which provides the help display,
+      # so install it and pytest separately to exercise the behaviour of the
+      # package when that optional dependency is absent
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install . pytest
+      - name: Check that mpl-help is not installed
+        run: |
+          ! python -c "import mpl_help"
+      - name: Run tests
+        run: |
+          pytest

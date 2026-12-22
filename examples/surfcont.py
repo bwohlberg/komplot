@@ -22,7 +22,7 @@ kplt.surface(
     xlabel="x",
     ylabel="y",
     zlabel="z",
-    title="Surface Plot Example",
+    title="Surface Plot",
     levels=5,
     figsize=(7, 6),
 )
@@ -31,16 +31,14 @@ kplt.surface(
 """
 Plot a contour plot of the same surface.
 """
-kplt.contour(
-    z, x, y, xlabel="x", ylabel="y", title="Contour Plot Example", figsize=(6, 5)
-)
+kplt.contour(z, x, y, xlabel="x", ylabel="y", title="Contour Plot", figsize=(6, 5))
 
 
 """
 We can also plot within subplots of the same figure.
 """
 fig, ax = kplt.subplots(nrows=1, ncols=2, figsize=(12.1, 5))
-fig.suptitle("Figure Title", fontsize=14)
+fig.suptitle("Surface and Contour Plots", fontsize=14)
 kplt.surface(
     z,
     x,
@@ -48,10 +46,10 @@ kplt.surface(
     xlabel="x",
     ylabel="y",
     zlabel="z",
-    title="Surface Plot Example",
+    title="Surface Plot",
     ax=ax[0],
 )
-kplt.contour(z, x, y, xlabel="x", ylabel="y", title="Contour Plot Example", ax=ax[1])
+kplt.contour(z, x, y, xlabel="x", ylabel="y", title="Contour Plot", ax=ax[1])
 fig.show()
 
 
